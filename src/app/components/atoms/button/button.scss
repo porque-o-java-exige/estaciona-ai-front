@@ -117,7 +117,7 @@ button {
     border-radius: 10px;
 
     color: $text-primary;
-    font-family: 'DM Sans', sans-serif;
+    font-family: $font-primary;
     font-size: 16px;
 
     &:hover {
@@ -138,7 +138,7 @@ button {
   border: 1px solid #747775;
   border-radius: 10px;
 
-  color: #121212;
+  color: $text-strong;
   font-family: 'Google Sans', sans-serif;
   font-size: 18px;
   font-weight: 500;

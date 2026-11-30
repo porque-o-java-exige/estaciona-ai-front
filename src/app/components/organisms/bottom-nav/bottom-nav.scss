@@ -78,18 +78,18 @@
       font-family: $font-primary;
       font-size: 12px;
       font-weight: 400;
-      color: $clr-blue-600;
+      color: $text-brand-accent;
       text-align: center;
     }
 
     &.app-bottom-nav-link-active {
       .app-bottom-nav-pill {
-        background-color: $clr-primary-500;
+        background-color: $surface-brand-active;
       }
 
       .app-bottom-nav-label {
         font-weight: 700;
-        color: $clr-blue-1000;
+        color: $text-brand;
       }
     }
   }
