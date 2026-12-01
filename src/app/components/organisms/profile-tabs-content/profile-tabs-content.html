@@ -44,24 +44,24 @@
       <div class="options-grid">
         <button type="button" class="option-card" (click)="onOptionClick('account')">
           <span class="option-icon" aria-hidden="true">
-            <img src="assets/icons/png/account-bank-icon.png" alt="" aria-hidden="true" width="20" height="20" />
+            <img src="assets/icons/svg/account-bank-icon.svg" alt="" aria-hidden="true" width="20" height="20" />
           </span>
           <span class="option-body">
             <strong class="option-title">Minha conta</strong>
             <span class="option-meta">R${{ formatCurrency(authService.currentUser().balance) }}</span>
           </span>
-          <span class="option-chevron" aria-hidden="true"><img src="assets/icons/png/chevron-left-icon.png" alt="" /></span>
+          <span class="option-chevron" aria-hidden="true"><img src="assets/icons/svg/chevron-left-icon.svg" alt="" /></span>
         </button>
 
         <button type="button" class="option-card" (click)="onOptionClick('vehicles')">
           <span class="option-icon" aria-hidden="true">
-            <img src="assets/icons/png/vehicle-icon.png" alt="" aria-hidden="true" width="20" height="20" />
+            <img src="assets/icons/svg/vechile-icon.svg" alt="" aria-hidden="true" width="20" height="20" />
           </span>
           <span class="option-body">
             <strong class="option-title">Meus Veículos</strong>
             <span class="option-meta">{{ authService.primaryVehicle()?.licensePlate }}</span>
           </span>
-          <span class="option-chevron" aria-hidden="true"><img src="assets/icons/png/chevron-left-icon.png" alt="" /></span>
+          <span class="option-chevron" aria-hidden="true"><img src="assets/icons/svg/chevron-left-icon.svg" alt="" /></span>
         </button>
 
         <button type="button" class="option-card" (click)="onOptionClick('payment')">
@@ -72,7 +72,7 @@
             <strong class="option-title">Formas de pagamento</strong>
             <span class="option-meta">Mastercard **** 4812</span>
           </span>
-          <span class="option-chevron" aria-hidden="true"><img src="assets/icons/png/chevron-left-icon.png" alt="" /></span>
+          <span class="option-chevron" aria-hidden="true"><img src="assets/icons/svg/chevron-left-icon.svg" alt="" /></span>
         </button>
 
         <button type="button" class="option-card" (click)="onOptionClick('chat')">
@@ -83,7 +83,7 @@
             <strong class="option-title">Conversas</strong>
             <span class="option-meta">Online</span>
           </span>
-          <span class="option-chevron" aria-hidden="true"><img src="assets/icons/png/chevron-left-icon.png" alt="" /></span>
+          <span class="option-chevron" aria-hidden="true"><img src="assets/icons/svg/chevron-left-icon.svg" alt="" /></span>
         </button>
 
         <button type="button" class="option-card" (click)="onOptionClick('config')">
@@ -94,7 +94,7 @@
             <strong class="option-title">Notificações</strong>
             <span class="option-meta">{{ authService.settings().notifications ? 'Ativas' : 'Inativas' }}</span>
           </span>
-          <span class="option-chevron" aria-hidden="true"><img src="assets/icons/png/chevron-left-icon.png" alt="" /></span>
+          <span class="option-chevron" aria-hidden="true"><img src="assets/icons/svg/chevron-left-icon.svg" alt="" /></span>
         </button>
 
         <button type="button" class="option-card" (click)="onOptionClick('addresses')">
@@ -105,27 +105,27 @@
             <strong class="option-title">Endereços salvos</strong>
             <span class="option-meta">Casa, Trabalho</span>
           </span>
-          <span class="option-chevron" aria-hidden="true"><img src="assets/icons/png/chevron-left-icon.png" alt="" /></span>
+          <span class="option-chevron" aria-hidden="true"><img src="assets/icons/svg/chevron-left-icon.svg" alt="" /></span>
         </button>
 
         <button type="button" class="option-card" (click)="onOptionClick('config')">
           <span class="option-icon" aria-hidden="true">
-            <img src="assets/icons/png/accessibility-icon.png" alt="" aria-hidden="true" width="20" height="20" />
+            <img src="assets/icons/svg/acessibility-icon.svg" alt="" aria-hidden="true" width="20" height="20" />
           </span>
           <span class="option-body">
             <strong class="option-title">Acessibilidade</strong>
           </span>
-          <span class="option-chevron" aria-hidden="true"><img src="assets/icons/png/chevron-left-icon.png" alt="" /></span>
+          <span class="option-chevron" aria-hidden="true"><img src="assets/icons/svg/chevron-left-icon.svg" alt="" /></span>
         </button>
 
         <button type="button" class="option-card" (click)="onOptionClick('history')">
           <span class="option-icon" aria-hidden="true">
-            <img src="assets/icons/png/history-icon.png" alt="" aria-hidden="true" width="20" height="20" />
+            <img src="assets/icons/svg/history-icon.svg" alt="" aria-hidden="true" width="20" height="20" />
           </span>
           <span class="option-body">
             <strong class="option-title">Histórico</strong>
           </span>
-          <span class="option-chevron" aria-hidden="true"><img src="assets/icons/png/chevron-left-icon.png" alt="" /></span>
+          <span class="option-chevron" aria-hidden="true"><img src="assets/icons/svg/chevron-left-icon.svg" alt="" /></span>
         </button>
       </div>
     </div>
@@ -187,14 +187,14 @@
                   class="garage-carousel-control previous"
                   [attr.aria-label]="'Foto anterior de ' + garage.name"
                   (click)="changeGarageImage(garage.id, images.length, -1); $event.stopPropagation()">
-                  <img src="assets/icons/png/chevron-left-icon.png" alt="" aria-hidden="true" />
+                  <img src="assets/icons/svg/chevron-left-icon.svg" alt="" aria-hidden="true" />
                 </button>
                 <button
                   type="button"
                   class="garage-carousel-control next"
                   [attr.aria-label]="'Próxima foto de ' + garage.name"
                   (click)="changeGarageImage(garage.id, images.length, 1); $event.stopPropagation()">
-                  <img src="assets/icons/png/chevron-left-icon.png" alt="" aria-hidden="true" />
+                  <img src="assets/icons/svg/chevron-left-icon.svg" alt="" aria-hidden="true" />
                 </button>
               }
             </div>
@@ -268,22 +268,22 @@
           <span class="option-title">Idioma</span>
           <span class="config-sub">Português</span>
         </div>
-        <span class="option-chevron is-down" aria-hidden="true"><img src="assets/icons/png/chevron-left-icon.png" alt="" /></span>
+        <span class="option-chevron is-down" aria-hidden="true"><img src="assets/icons/svg/chevron-left-icon.svg" alt="" /></span>
       </div>
 
       <button type="button" class="config-row clickable" (click)="onOptionClick('comingSoon')">
         <span class="option-title">Acessibilidade</span>
-        <span class="option-chevron" aria-hidden="true"><img src="assets/icons/png/chevron-left-icon.png" alt="" /></span>
+        <span class="option-chevron" aria-hidden="true"><img src="assets/icons/svg/chevron-left-icon.svg" alt="" /></span>
       </button>
 
       <button type="button" class="config-row clickable" (click)="onOptionClick('privacy')">
         <span class="option-title">Política de privacidade</span>
-        <span class="option-chevron" aria-hidden="true"><img src="assets/icons/png/chevron-left-icon.png" alt="" /></span>
+        <span class="option-chevron" aria-hidden="true"><img src="assets/icons/svg/chevron-left-icon.svg" alt="" /></span>
       </button>
 
       <button type="button" class="config-row clickable" (click)="onOptionClick('terms')">
         <span class="option-title">Termos de uso</span>
-        <span class="option-chevron" aria-hidden="true"><img src="assets/icons/png/chevron-left-icon.png" alt="" /></span>
+        <span class="option-chevron" aria-hidden="true"><img src="assets/icons/svg/chevron-left-icon.svg" alt="" /></span>
       </button>
     </div>
   }

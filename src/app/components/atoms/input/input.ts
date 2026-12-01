@@ -28,10 +28,10 @@ export type InputIconType = 'user' | 'email' | 'phone' | 'password' | 'search' |
 export type InputHtmlType = 'text' | 'email' | 'tel' | 'password' | 'search';
 
 const inputIconPaths: Record<Exclude<InputIconType, 'none'>, string> = {
-  user: 'assets/icons/png/user-icon.png',
-  email: 'assets/icons/png/email-icon.png',
-  phone: 'assets/icons/png/phone-icon.png',
-  password: 'assets/icons/png/lock-icon.png',
+  user: 'assets/icons/svg/user-icon.svg',
+  email: 'assets/icons/svg/email-icon.svg',
+  phone: 'assets/icons/svg/phone-icon.svg',
+  password: 'assets/icons/svg/lock-icon.svg',
   search: 'assets/icons/svg/search-icon.svg',
 };
 

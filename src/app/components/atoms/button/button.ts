@@ -35,7 +35,7 @@ const variantIcon: Record<buttonVariant, string | null> = {
   'pix-action-danger': null,
   'pix-copy': 'assets/icons/png/pix-icon.png',
   'pix-cancel': null,
-  'back': 'assets/icons/png/chevron-left-icon.png',
+  'back': 'assets/icons/svg/chevron-left-icon.svg',
   chat: 'assets/icons/png/opacity-chat-icon.png',
 };
 @Component({
