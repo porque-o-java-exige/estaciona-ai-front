@@ -1,7 +1,6 @@
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { PaymentGarageCard } from '../../components/molecules/payment-garage-card/payment-garage-card';
-import { Footer } from '../../components/organisms/footer/footer';
 import { PaymentCheckout } from '../../components/organisms/payment-checkout/payment-checkout';
 import { PixPaymentCard } from '../../components/organisms/pix-payment-card/pix-payment-card';
 import { BillingMode, PaymentMethodType } from '../../interfaces';
@@ -11,7 +10,7 @@ import { FeedbackService } from '../../services/feedback.service';
 @Component({
   selector: 'app-payment-page',
   standalone: true,
-  imports: [RouterLink, PaymentGarageCard, PaymentCheckout, PixPaymentCard, Footer],
+  imports: [RouterLink, PaymentGarageCard, PaymentCheckout, PixPaymentCard],
   templateUrl: './payment-page.html',
   styleUrl: './payment-page.scss',
 })

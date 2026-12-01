@@ -29,6 +29,7 @@ const VEHICLE_ICONS: Record<UserVehicleType, string> = {
 
 @Component({
   selector: 'app-profile-tabs-content',
+  standalone: true,
   imports: [FormsModule],
   templateUrl: './profile-tabs-content.html',
   styleUrl: './profile-tabs-content.scss',

@@ -104,10 +104,10 @@
         }
 
         &.is-pending-or-done {
-            background-color: $surface-brand-subtle;
+            background-color: $clr-transparent-150;
 
             p {
-                color: $text-brand;
+                color: $text-brand-accent;
             }
         }
     }

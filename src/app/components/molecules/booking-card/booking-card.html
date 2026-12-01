@@ -1,9 +1,6 @@
-<a
+<article
   class="booking-card"
-  [routerLink]="['/payment']"
-  [queryParams]="{ bookingId: booking().id }"
-  (click)="onCardClick()"
-  [attr.aria-label]="'Gerenciar reserva em ' + booking().address">
+  [attr.aria-label]="'Reserva em ' + booking().address">
   <div class="booking-card-top" [class]="headerToneClass()">
     <div class="booking-card-location">
       <h3 class="booking-card-title">{{ booking().address }}</h3>
@@ -38,4 +35,30 @@
       </app-price>
     </div>
   </div>
-</a>
+
+  <div class="booking-card-actions">
+    <a
+      routerLink="/chat"
+      class="booking-action-btn booking-action-chat"
+      aria-label="Conversar sobre esta reserva">
+      <app-icon name="chat" [size]="16"></app-icon>
+      Conversar
+    </a>
+
+    @if (booking().status === 'Em andamento') {
+      <a
+        [routerLink]="['/payment']"
+        [queryParams]="{ bookingId: booking().id }"
+        (click)="onCardClick()"
+        class="booking-action-btn booking-action-pay">
+        Pagar agora
+      </a>
+      <button
+        type="button"
+        class="booking-action-btn booking-action-cancel"
+        (click)="onCardClick()">
+        Cancelar
+      </button>
+    }
+  </div>
+</article>

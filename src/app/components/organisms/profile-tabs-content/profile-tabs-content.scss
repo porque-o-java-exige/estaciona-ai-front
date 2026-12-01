@@ -2,8 +2,6 @@
 
 .account-management,
 .tab-panel,
-.vehicles-list,
-.config-list,
 .dialog-form,
 .option-body,
 .vehicle-info,
@@ -11,69 +9,39 @@
 .dialog-field {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 14px;
+}
+
+.options-grid,
+.vehicles-list,
+.config-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 16px;
 }
 
 .profile-tabs {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
-  padding-bottom: 16px;
-  border-bottom: 1px solid $border-brand-subtle;
+  gap: 10px;
 }
 
 .tab-btn {
-  min-width: 106px;
-  height: 40px;
+  min-width: 72px;
+  height: 36px;
   padding: 0 16px;
   border-radius: 8px;
   border: 0;
-  background: $surface-page-subtle;
-  color: $text-muted;
-  font: 14px $font-heading;
+  background: $surface-brand-subtle;
+  color: $text-brand;
+  font: $fw-medium 13px $font-heading;
   cursor: pointer;
 
   &.active {
+    background: $surface-brand-primary;
+    color: $text-on-brand;
     font-weight: $fw-bold;
   }
-}
-
-.tab-btn.active,
-.dialog-actions .btn-primary {
-  background: $surface-brand-primary;
-  border: 0;
-  color: $text-on-brand;
-}
-
-.section-header,
-.vehicle-card,
-.garage-top-row,
-.garage-stats-row,
-.config-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-
-.section-title,
-.dialog-title {
-  margin: 0;
-  font-size: 19px;
-  color: $text-primary;
-}
-
-.section-subtitle,
-.garage-address,
-.stat-label {
-  margin: 2px 0 0;
-  font-size: 13px;
-  color: $text-muted;
-}
-
-.options-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px 16px;
 }
 
 .option-card,
@@ -87,34 +55,42 @@
 
 .option-card,
 .config-row {
-  height: 76px;
+  justify-content: space-between;
+  height: 70px;
   padding: 0 18px;
   background: $surface-card;
-  border: 1px solid $border-brand-subtle;
-  border-radius: 10px;
+  border: 1px solid $border-brand-light;
+  border-radius: 12px;
   text-align: left;
   cursor: pointer;
 }
 
 .option-icon {
-  width: 40px;
-  height: 40px;
+  width: 38px;
+  height: 38px;
   border-radius: 10px;
   background: $surface-brand-tint;
+  border: 1px solid $border-brand-light;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
 
   img {
-    width: 20px;
+    width: 18px;
+    height: 18px;
+    object-fit: contain;
   }
+}
+
+.vehicle-icon-circle {
+  border-radius: 50%;
 }
 
 .option-body,
 .vehicle-info {
   flex: 1;
-  gap: 4px;
+  gap: 3px;
   min-width: 0;
 }
 
@@ -122,50 +98,42 @@
 .vehicle-model,
 .garage-title {
   font-weight: $fw-medium;
-  font-size: 16px;
-  color: $text-primary;
+  font-size: 14px;
+  color: $text-strong;
 }
 
 .option-meta {
-  font-size: 13px;
-  color: $text-brand;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-
-  &.online,
-  .stat-earned {
-    color: $status-success-strong;
-  }
-}
-
-.online-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: $status-success-strong;
+  font-size: 12px;
+  color: $clr-blue-400;
 }
 
 .option-chevron {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 18px;
-  height: 18px;
+  width: 16px;
+  height: 16px;
   flex: 0 0 auto;
 
   img {
-    width: 18px;
-    height: 18px;
+    width: 16px;
+    height: 16px;
     object-fit: contain;
     transform: rotate(180deg);
+  }
+
+  &.is-down img {
+    transform: rotate(-90deg);
   }
 }
 
 .vehicle-card {
-  padding: 15px 16px;
-  background: $surface-page;
-  border: 1px solid $border-brand-subtle;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  padding: 16px;
+  background: $surface-card;
+  border: 1px solid $border-brand-light;
   border-radius: 12px;
   cursor: pointer;
 
@@ -177,20 +145,22 @@
 .plate-badge,
 .primary-pill {
   padding: 4px 10px;
-  border-radius: 8px;
-  background: $surface-brand-soft;
-  color: $text-brand-hover;
+  border-radius: 6px;
+  background: $surface-brand-subtle;
+  color: $text-brand;
   font-size: 12px;
+  font-weight: $fw-medium;
   width: fit-content;
 }
 
 .dashed-add-btn {
-  padding: 15px;
-  border-radius: 10px;
-  border: 1.5px dashed $border-brand-accent;
+  min-height: 76px;
+  padding: 16px;
+  border-radius: 12px;
+  border: 1px dashed $border-brand-accent;
   background: $surface-card;
   color: $text-strong;
-  font-size: 16px;
+  font: $fw-medium 14px $font-heading;
   cursor: pointer;
   display: inline-flex;
   justify-content: center;
@@ -198,30 +168,25 @@
   gap: 8px;
 }
 
-.add-action-icon {
-  width: 18px;
-  height: 18px;
-  object-fit: contain;
+.garages-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 16px;
 }
 
 .owned-garage-card {
   min-width: 0;
   background: $surface-card;
-  border-radius: 15px;
-  border: 1px solid $border-brand-subtle;
+  border-radius: 14px;
+  border: 1px solid $border-brand-light;
   overflow: hidden;
-}
-
-.garages-list {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  align-items: start;
-  gap: 16px;
+  cursor: pointer;
 }
 
 .garage-media {
   position: relative;
-  height: 110px;
+  height: 124px;
   overflow: hidden;
 
   img {
@@ -237,9 +202,9 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 36px;
-  height: 36px;
-  padding: 8px;
+  width: 32px;
+  height: 32px;
+  padding: 6px;
   border: 0;
   border-radius: 50%;
   background: $surface-card;
@@ -247,17 +212,17 @@
   cursor: pointer;
 
   img {
-    width: 18px;
-    height: 18px;
+    width: 16px;
+    height: 16px;
     object-fit: contain;
   }
 
   &.previous {
-    left: 12px;
+    left: 10px;
   }
 
   &.next {
-    right: 12px;
+    right: 10px;
 
     img {
       transform: rotate(180deg);
@@ -265,185 +230,104 @@
   }
 }
 
-.garage-carousel-count {
-  position: absolute;
-  right: 12px;
-  bottom: 12px;
-  padding: 4px 9px;
-  border-radius: 20px;
-  background: rgba(0, 0, 0, 0.72);
-  color: #fff;
-  font-size: 12px;
-}
-
 .active-pill {
   position: absolute;
-  top: 12px;
-  right: 12px;
-  padding: 5px 12px;
+  top: 10px;
+  right: 10px;
+  padding: 4px 12px;
   border-radius: 50px;
-  background: $text-strong;
+  background: #0F1E15;
   border: 1px solid $status-success;
-  color: $surface-card;
-  font-size: 12px;
+  color: $clr-white-1000;
+  font-size: 11px;
 }
 
 .garage-details {
   padding: 14px 16px;
+  gap: 10px;
 }
 
-.garage-top-row,
-.garage-stats-row {
+.garage-top-row {
+  display: flex;
+  justify-content: space-between;
   align-items: flex-start;
   gap: 12px;
 }
 
+.garage-address {
+  margin: 2px 0 0;
+  font-size: 12px;
+  color: $text-muted;
+}
+
+.garage-rate {
+  font-size: 18px;
+  font-weight: $fw-bold;
+  color: $text-brand-accent;
+  white-space: nowrap;
+}
+
 .garage-stats-row {
-  padding-top: 8px;
+  display: flex;
+  align-items: flex-start;
+  gap: 28px;
+  padding-top: 10px;
   border-top: 1px solid $border-neutral;
-  justify-content: flex-start;
 
   > div {
     display: flex;
     flex-direction: column;
-    gap: 5px;
+    gap: 3px;
   }
 }
 
-.garage-detail-button {
-  align-self: flex-start;
-  min-height: 36px;
-  margin-top: 2px;
-  padding: 0 14px;
-  border: 1px solid $border-brand;
-  border-radius: 8px;
-  background: $surface-card;
-  color: $text-brand;
-  font: $fw-medium 14px $font-primary;
-  cursor: pointer;
-
-  &:hover {
-    background: $surface-brand-tint;
-  }
-}
-
-.garage-detail-dialog {
-  width: min(92vw, 620px);
-  padding: 0;
-}
-
-.garage-detail-content {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  padding: 22px;
-}
-
-.garage-detail-heading {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.garage-detail-close {
-  display: grid;
-  width: 34px;
-  height: 34px;
-  place-items: center;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  cursor: pointer;
-
-  img {
-    width: 20px;
-    height: 20px;
-    object-fit: contain;
-  }
-}
-
-.garage-detail-media {
-  position: relative;
-  height: 220px;
-  overflow: hidden;
-  border-radius: 10px;
-  background: $surface-page-subtle;
-
-  > img {
-    display: block;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-  }
-}
-
-.garage-detail-name {
-  margin: 0;
-  color: $text-primary;
-  font-size: 18px;
-}
-
-.garage-detail-address {
-  margin: -10px 0 0;
+.stat-label {
+  font-size: 12px;
   color: $text-muted;
-  font-size: 14px;
-}
-
-.garage-detail-stats {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
-  margin: 0;
-  padding-top: 14px;
-  border-top: 1px solid $border-neutral;
-
-  div {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-  }
-
-  dt {
-    color: $text-muted;
-    font-size: 13px;
-  }
-
-  dd {
-    margin: 0;
-    color: $text-primary;
-    font-weight: $fw-bold;
-  }
-}
-
-.garage-rate {
-  font-size: 20px;
-  font-weight: $fw-bold;
-  color: $text-brand-accent;
 }
 
 .stat-earned {
+  font-size: 14px;
+  font-weight: $fw-bold;
   color: $status-success-strong;
 }
 
-.config-row {
-  height: 58px;
+.stat-total {
+  font-size: 14px;
+  font-weight: $fw-bold;
+  color: $text-strong;
+}
+
+.garage-add-btn {
+  min-height: 220px;
+}
+
+.config-label-group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.config-sub {
+  font-size: 12px;
+  color: $text-muted;
 }
 
 .switch-btn {
   width: 40px;
-  height: 20px;
+  height: 22px;
   border-radius: 25px;
   border: 0;
   background: $surface-muted;
   position: relative;
   cursor: pointer;
+  flex-shrink: 0;
 
   &.on {
-    background: $border-brand;
+    background: $border-brand-light;
 
     .switch-knob {
-      transform: translateX(19px);
+      transform: translateX(18px);
       background: $surface-brand-primary;
     }
   }
@@ -451,12 +335,12 @@
 
 .switch-knob {
   position: absolute;
-  top: 2.5px;
+  top: 3px;
   left: 3px;
-  width: 15px;
-  height: 15px;
+  width: 16px;
+  height: 16px;
   border-radius: 50%;
-  background: $text-muted;
+  background: $text-strong;
   transition: transform 0.15s;
 }
 
@@ -465,6 +349,12 @@
   border-radius: 16px;
   padding: 24px;
   width: min(92vw, 420px);
+}
+
+.dialog-title {
+  margin: 0;
+  font-size: 18px;
+  color: $text-primary;
 }
 
 .form-feedback {
@@ -480,22 +370,13 @@
   gap: 6px;
   font-size: 14px;
 
-  input {
+  input,
+  select {
     height: 40px;
     padding: 0 12px;
     border-radius: 8px;
     border: 1px solid $border-brand-light;
   }
-}
-
-.garage-photo-field {
-  min-width: 0;
-}
-
-.garage-photo-help {
-  margin: -4px 0 0;
-  color: $text-muted;
-  font-size: 12px;
 }
 
 .garage-photo-upload {
@@ -515,15 +396,11 @@
   > img {
     width: 18px;
     height: 18px;
-    object-fit: contain;
   }
 
   input[type='file'] {
     position: absolute;
     inset: 0;
-    width: 100%;
-    height: 100%;
-    padding: 0;
     opacity: 0;
     cursor: pointer;
   }
@@ -547,7 +424,6 @@
   border-radius: 8px;
 
   > img {
-    display: block;
     width: 100%;
     height: 100%;
     object-fit: cover;
@@ -557,7 +433,6 @@
     position: absolute;
     top: 2px;
     right: 2px;
-    display: inline-flex;
     width: 20px;
     height: 20px;
     padding: 0;
@@ -591,58 +466,105 @@
     cursor: pointer;
   }
 
+  .btn-primary {
+    background: $surface-brand-primary;
+    border: 0;
+    color: $text-on-brand;
+  }
+
   .btn-secondary {
     background: $surface-page-subtle;
     border: 1px solid $border-brand-subtle;
   }
 }
 
-@media (max-width: $bp-mobile) {
-  .garages-list {
-    grid-template-columns: 1fr;
+.garage-detail-content {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.garage-detail-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.garage-detail-close {
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.garage-detail-media {
+  height: 180px;
+  border-radius: 10px;
+  overflow: hidden;
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+}
+
+.garage-detail-name {
+  margin: 0;
+  font-size: 16px;
+}
+
+.garage-detail-address {
+  margin: -6px 0 0;
+  font-size: 13px;
+  color: $text-muted;
+}
+
+.garage-detail-stats {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+  margin: 0;
+  padding-top: 10px;
+  border-top: 1px solid $border-neutral;
+
+  dt {
+    font-size: 12px;
+    color: $text-muted;
   }
 
-  .options-grid {
+  dd {
+    margin: 2px 0 0;
+    font-weight: $fw-bold;
+  }
+}
+
+@media (max-width: $bp-mobile) {
+  .garages-list,
+  .options-grid,
+  .vehicles-list,
+  .config-list {
     grid-template-columns: 1fr;
   }
 
   .profile-tabs {
-    flex-wrap: nowrap;
-    overflow-x: auto;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
   }
 
   .tab-btn {
-    min-width: max-content;
-    height: 36px;
-    padding: 0 12px;
+    min-width: 0;
+    padding: 0 8px;
   }
 
   .option-card,
   .config-row {
-    height: auto;
-    min-height: 60px;
-    padding: 8px 10px;
+    height: 64px;
+    padding: 0 14px;
   }
 
-  .garage-detail-content {
-    padding: 16px;
-  }
-
-  .garage-detail-media {
-    height: 180px;
-  }
-
-  .garage-detail-stats {
-    gap: 10px;
-  }
-
-  .garage-stats-row {
-    flex-wrap: wrap;
-    gap: 10px 20px;
-  }
-
-  .garage-carousel-control {
-    width: 32px;
-    height: 32px;
+  .garage-add-btn,
+  .vehicle-add-btn {
+    min-height: 52px;
   }
 }

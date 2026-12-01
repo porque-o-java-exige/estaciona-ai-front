@@ -15,7 +15,7 @@
   height: 92px;
   padding: 20px 72px 20px 24px;
   background-color: $surface-page;
-  border-bottom: 1px solid $border-subtle;
+  border-bottom: 1px solid $clr-blue-900;
   position: relative;
   gap: 16px;
 
@@ -207,6 +207,11 @@
     }
 
     @media (max-width: $bp-mobile) {
+      height: 48px;
+      min-height: 48px;
+      padding: 0 16px;
+      flex-wrap: nowrap;
+
       .app-header-search {
         display: none;
       }

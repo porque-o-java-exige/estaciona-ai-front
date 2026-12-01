@@ -186,18 +186,25 @@ button {
 &.button-filter-option {
   width: auto;
   min-height: 34px;
-  padding: 6px 14px;
+  padding: 6px 12px;
   border: 1px solid $clr-primary-300;
   border-radius: 30px;
-  background: $surface-card;
+  background: $clr-white-1100;
   color: $text-brand-accent;
-  font-size: 14px;
+  font-size: 16px;
+  font-weight: $fw-regular;
 
-  &:hover,
+  &:hover {
+    border-color: $clr-blue-1000;
+    background: $clr-blue-1000;
+    color: $clr-white-1100;
+  }
+
   &.is-active {
     border-color: $clr-blue-1000;
     background: $clr-blue-1000;
     color: $clr-white-1100;
+    font-weight: $fw-medium;
   }
 }
 

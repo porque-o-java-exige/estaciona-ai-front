@@ -1,23 +1,14 @@
 <div class="profile-layout">
+  <header class="profile-header">
+    <div class="title-row">
+      <a routerLink="/home" class="mobile-back-link back-button" aria-label="Voltar para início">
+        <img src="assets/icons/svg/back-icon.svg" alt="" aria-hidden="true" />
+      </a>
+      <h1 class="page-title">Perfil</h1>
+    </div>
+  </header>
+
   <div class="profile-container">
-    <header class="profile-header">
-      <nav class="breadcrumb" aria-label="Caminho da página">
-        <span>Minha área</span>
-        <img class="breadcrumb-chevron" src="assets/icons/png/chevron-left-icon.png" alt="" aria-hidden="true" />
-        <strong class="breadcrumb-current">Perfil</strong>
-      </nav>
-
-      <div class="title-row">
-        <div class="mobile-back-row">
-          <a routerLink="/home" class="mobile-back-link back-button" aria-label="Voltar para início">
-            <img src="assets/icons/png/chevron-left-icon.png" alt="" aria-hidden="true" />
-          </a>
-          <h1 class="page-title">Perfil</h1>
-        </div>
-        <p class="page-subtitle">Sua conta, seus veículos e suas reservas em um só lugar.</p>
-      </div>
-    </header>
-
     @if (authService.currentUser(); as user) {
       <app-profile-overview
         [user]="user"
@@ -30,7 +21,8 @@
 
     <app-profile-tabs-content (openEditProfile)="openEditModal()" />
   </div>
-  <app-footer></app-footer>
+
+  <app-footer class="profile-footer"></app-footer>
 </div>
 
 <dialog #editProfileDialog class="action-dialog" aria-labelledby="edit-profile-title">

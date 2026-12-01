@@ -1,18 +1,25 @@
 <main class="coming-soon-page">
   <header class="coming-soon-header">
-    <a routerLink="/profile" class="back-button" aria-label="Voltar para o perfil">
+    <a routerLink="/home" class="coming-soon-back back-button" aria-label="Voltar para o início">
       <img src="assets/icons/png/chevron-left-icon.png" alt="" aria-hidden="true" />
     </a>
     <h1>Em breve</h1>
   </header>
 
   <section class="coming-soon-content" aria-labelledby="coming-soon-message">
-    <h2 id="coming-soon-message">
-      Não era para você estar aqui.<br />
-      Coming Soon...
-    </h2>
-    <img
-      src="assets/images/png/coming-soon-illustration.png"
-      alt="Ilustração de duas pessoas ao lado de um carro em uma rua">
+    <div class="coming-soon-illustration">
+      <img
+        src="assets/images/png/coming-soon-illustration.png"
+        alt="Ilustração de duas pessoas ao lado de um carro em uma rua">
+    </div>
+    <div class="coming-soon-text">
+      <h2 id="coming-soon-message">
+        Estamos preparando<br />algo novo.
+      </h2>
+      <p class="coming-soon-subtitle">
+        Esta novidade ainda está a caminho.<br />Em breve, você poderá explorar por aqui.
+      </p>
+      <a routerLink="/home" class="coming-soon-cta">Voltar ao início</a>
+    </div>
   </section>
 </main>

@@ -5,9 +5,9 @@ import { Input } from '../../components/atoms/input/input';
 import { GarageCard } from '../../components/molecules/garage-card/garage-card';
 import { GarageMap } from '../../components/organisms/garage-map/garage-map';
 import { Footer } from '../../components/organisms/footer/footer';
-import { GarageItem } from '../../interfaces';
 import { AuthService } from '../../services/auth.service';
 import { GarageService } from '../../services/garage.service';
+import { GarageItem } from '../../interfaces/garage.interface';
 
 @Component({
   selector: 'app-home-page',
@@ -21,20 +21,20 @@ export class HomePage {
   private readonly garageService = inject(GarageService);
 
   user = this.authService.currentUser;
-  garages = this.garageService.homeGarages;
-  selectedGarageId = this.garageService.selectedGarageId;
   searchQuery = this.garageService.searchQuery;
+  nearbyGarages = this.garageService.homeGarages;
 
   firstName = computed(() => {
     const fullName = this.user().name.trim();
     return fullName.split(' ')[0] || 'Motorista';
   });
 
-  onSelectGarage = (garage: GarageItem): void => {
-    this.garageService.selectGarage(garage.id);
-  };
-
   onSearch = (query: string): void => {
     this.garageService.setSearchQuery(query);
+  };
+
+  spotsLabel = (garage: GarageItem): string => {
+    const count = garage.remainingSpots;
+    return `${count} ${count === 1 ? 'vaga' : 'vagas'}`;
   };
 }

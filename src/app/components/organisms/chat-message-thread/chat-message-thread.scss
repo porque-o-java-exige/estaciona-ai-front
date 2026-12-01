@@ -16,29 +16,30 @@
   flex: 1;
   min-width: 0;
   justify-content: space-between;
-  background: $surface-card;
+  background: $surface-page;
 }
 
 .thread-header,
 .thread-contact {
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: 14px;
 }
 
 .thread-header {
-  height: 66px;
+  height: 64px;
   padding: 0 20px;
-  background: $surface-card;
+  background: transparent;
   border-bottom: 1px solid $border-brand-light;
 }
 
 .thread-contact-name {
   margin: 0;
   overflow: hidden;
-  font-size: 24px;
+  font-family: $font-heading;
+  font-size: 18px;
   font-weight: $fw-bold;
-  color: $text-primary;
+  color: $text-strong;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
@@ -50,8 +51,8 @@
 .messages-scroll {
   flex: 1;
   min-height: 0;
-  padding: 20px;
-  gap: 16px;
+  padding: 20px 24px;
+  gap: 12px;
   overflow-y: auto;
 }
 
@@ -63,17 +64,6 @@
 
     .message-bubble {
       border-radius: 8px 8px 0 8px;
-      border-color: $surface-brand-primary;
-      background: $surface-brand-primary;
-    }
-
-    .message-text,
-    .message-time {
-      color: $text-on-brand;
-    }
-
-    .message-time {
-      opacity: 0.8;
     }
   }
 }
@@ -81,44 +71,39 @@
 .message-bubble {
   display: flex;
   flex-direction: column;
-  max-width: 75%;
-  padding: 10px 14px 6px;
-  border: 1px solid $border-brand-subtle;
+  width: fit-content;
+  max-width: 55%;
+  padding: 10px 14px;
+  border: 1px solid $clr-blue-600;
   border-radius: 0 8px 8px 8px;
-  background: $surface-elevated;
+  background: $surface-brand-subtle;
   word-break: break-word;
 }
 
 .message-text {
   margin: 0;
-  font-size: 16px;
-  color: $text-primary;
-}
-
-.message-time {
-  align-self: flex-end;
-  margin-top: 4px;
-  font-size: 11px;
-  line-height: 1;
-  color: $text-muted;
+  font-family: $font-heading;
+  font-size: 14px;
+  line-height: 1.4;
+  color: $text-strong;
 }
 
 .composer-footer {
   display: flex;
   justify-content: center;
-  padding: 12px 20px 20px;
+  padding: 10px 24px 20px;
 }
 
 .composer-bar {
   display: flex;
   align-items: center;
   width: 100%;
-  max-width: 900px;
-  padding: 10px 20px;
-  border: 1px solid $border-brand-subtle;
-  border-radius: 150px;
+  max-width: 720px;
+  padding: 8px 18px;
+  border: 1px solid $border-brand-light;
+  border-radius: 999px;
   gap: 12px;
-  background: $surface-elevated;
+  background: $surface-card;
 }
 
 .composer-input {
@@ -126,9 +111,14 @@
   min-width: 0;
   border: 0;
   background: transparent;
-  font-size: 16px;
-  color: $text-primary;
+  font-family: $font-heading;
+  font-size: 14px;
+  color: $text-strong;
   outline: 0;
+
+  &::placeholder {
+    color: $text-muted;
+  }
 }
 
 .send-btn {
@@ -140,8 +130,8 @@
 
 .send-btn img {
   display: block;
-  width: 22px;
-  height: 22px;
+  width: 20px;
+  height: 20px;
   object-fit: contain;
 }
 
@@ -166,14 +156,20 @@
   }
 
   .thread-header {
-    height: 78px;
+    height: 68px;
+    padding: 0 16px;
     background: $surface-elevated;
-    border-bottom-color: $border-brand-soft;
+    border-bottom-color: $border-brand-light;
+  }
+
+  .messages-scroll {
+    padding: 16px;
+    gap: 14px;
   }
 
   .message-bubble {
     max-width: 82%;
-    padding: 10px 16px;
+    padding: 10px 14px;
   }
 
   .message-text {
@@ -181,6 +177,6 @@
   }
 
   .composer-footer {
-    padding: 10px 20px calc(18px + env(safe-area-inset-bottom, 0px));
+    padding: 10px 16px calc(18px + env(safe-area-inset-bottom, 0px));
   }
 }

@@ -1,14 +1,14 @@
 @use '../../../styles/variables' as *;
 
 .profile-layout {
-  min-height: calc(100dvh - 92px);
-  padding: 32px 40px 48px;
-  background: $surface-page-subtle;
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100dvh - 76px);
+  background: $surface-page;
   font-family: $font-heading;
 }
 
 .profile-container,
-.profile-header,
 .dialog-form,
 .dialog-field {
   display: flex;
@@ -16,66 +16,55 @@
   gap: 8px;
 }
 
-.profile-container {
-  max-width: 1200px;
-  margin: 0 auto;
-  gap: 24px;
-}
-
-.breadcrumb,
-.mobile-back-row {
+.profile-header {
   display: flex;
   align-items: center;
-  gap: 8px;
+  width: 100%;
+  padding: 16px 24px;
+  border-bottom: 1px solid $border-brand-light;
+  background-color: transparent;
 }
 
-.breadcrumb,
-.page-subtitle {
-  margin: 0;
-  font: 13px 'DM Sans', sans-serif;
-  color: $text-muted;
-}
+.profile-container {
+  flex: 1;
+  width: min(1160px, 100%);
+  margin: 0 auto;
+  padding: 28px 24px 48px;
+  gap: 20px;
 
-.breadcrumb-current {
-  color: $text-brand;
-  font-size: 12px;
-}
-
-.breadcrumb-chevron {
-  width: 14px;
-  height: 14px;
-  object-fit: contain;
-  transform: rotate(180deg);
+  @media (max-width: $bp-mobile) {
+    padding: 18px 16px 104px;
+    gap: 16px;
+  }
 }
 
 .title-row {
   display: flex;
-  justify-content: space-between;
   align-items: center;
   gap: 12px;
 }
 
 .mobile-back-link {
-  display: none;
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
   text-decoration: none;
   color: $text-primary;
-
-  img {
-    display: block;
-    width: 20px;
-    height: 20px;
-  }
 }
 
 .page-title {
   margin: 0;
-  font-size: 30px;
-  color: $text-primary;
+  font: $fw-bold 20px/1.25 $font-heading;
+  color: $text-strong;
+
+  @media (max-width: $bp-mobile) {
+    font-size: 22px;
+  }
 }
 
 .dialog-title {
   margin: 0;
-  font-size: 22px;
+  font-size: 20px;
   color: $text-primary;
 }
 
@@ -167,36 +156,11 @@
 }
 
 @media (max-width: $bp-mobile) {
-  .profile-layout {
-    padding: 12px 20px 104px;
-  }
-
-  .breadcrumb {
-    display: none;
-  }
-
-  .profile-container {
-    gap: 12px;
-  }
-
   .profile-header {
-    gap: 0;
+    padding: 12px 16px;
   }
 
-  .title-row {
-    min-height: 42px;
-  }
-
-  .mobile-back-link {
-    display: inline-flex;
-    align-items: center;
-  }
-
-  .page-title {
-    font-size: 24px;
-  }
-
-  .page-subtitle {
+  .profile-footer {
     display: none;
   }
 

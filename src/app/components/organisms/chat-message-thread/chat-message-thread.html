@@ -5,14 +5,14 @@
       class="back-btn back-button"
       aria-label="Voltar para lista de conversas"
       (click)="backToList.emit()">
-      <img src="assets/icons/png/chevron-left-icon.png" alt="" aria-hidden="true" width="28" height="28" />
+      <img src="assets/icons/svg/back-icon.svg" alt="" aria-hidden="true" />
     </button>
 
     <div class="thread-contact">
       <app-avatar
         [src]="conversation().avatarUrl"
         [alt]="conversation().contactName"
-        [size]="48"
+        [size]="42"
         [status]="conversation().status">
       </app-avatar>
       <h2 class="thread-contact-name">{{ conversation().contactName }}</h2>
@@ -24,7 +24,6 @@
       <div class="message-row" [class.mine]="message.isMine">
         <div class="message-bubble">
           <p class="message-text">{{ message.text }}</p>
-          <time class="message-time">{{ message.timestamp }}</time>
         </div>
       </div>
     }
@@ -42,7 +41,7 @@
         (ngModelChange)="draftMessage.set($event)"
         aria-label="Digite sua mensagem" />
       <button type="submit" class="send-btn" aria-label="Enviar mensagem">
-        <img src="assets/icons/png/send-message-icon.png" alt="" aria-hidden="true" width="22" height="22" />
+        <img src="assets/icons/png/send-message-icon.png" alt="" aria-hidden="true" width="20" height="20" />
       </button>
     </form>
   </footer>

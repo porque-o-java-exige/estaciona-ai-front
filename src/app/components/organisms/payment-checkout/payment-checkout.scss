@@ -1,70 +1,94 @@
 @use '../../../../styles/variables' as *;
 
 :host,
-.payment-sidebar,
-.payment-calendar-card,
+.payment-sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
 .payment-summary-card,
-.payment-methods-card,
-.payment-summary-rows {
+.payment-methods-card {
   display: flex;
   flex-direction: column;
   gap: 12px;
-}
-
-.payment-calendar-card,
-.payment-summary-card,
-.payment-methods-card {
-  padding: 16px 20px;
-  border-radius: 15px;
-  border: 1px solid $border-brand-subtle;
+  padding: 18px 20px;
+  border-radius: 14px;
+  border: 1px solid $border-brand-light;
   background: $surface-card;
-
-  h2 {
-    margin: 0;
-    font: $fw-medium 20px $font-heading;
-  }
 }
 
-.payment-calendar-month,
-.payment-calendar-weekdays,
-.payment-calendar-days {
-  display: grid;
-  grid-template-columns: repeat(7, 1fr);
-  gap: clamp(2px, 2vw, 8px);
-  text-align: center;
+.payment-summary-title {
+  margin: 0;
+  font: $fw-bold 16px $font-heading;
+  color: $text-strong;
 }
 
-.payment-calendar-month {
-  display: block;
+.payment-methods-title {
+  margin: 0 0 2px;
+  font: $fw-regular 16px $font-heading;
+  color: $clr-blue-500;
 }
 
-.payment-day-btn,
-.payment-step-btn {
-  width: 28px;
-  height: 28px;
-  margin: 0 auto;
-  border-radius: 50%;
-  border: 1px solid transparent;
-  background: $surface-page-subtle;
+.payment-summary-head,
+.payment-summary-row,
+.payment-summary-total,
+.payment-method-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.payment-summary-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 0;
+  border-block: 1px solid $border-brand-subtle;
+}
+
+.payment-summary-row {
   font: 14px $font-heading;
-  cursor: pointer;
-}
+  color: $clr-blue-500;
 
-.payment-day-btn {
-  &.is-selected {
-    border-color: $clr-blue-300;
-    font-weight: $fw-bold;
+  strong {
+    font-weight: $fw-medium;
+    color: $clr-blue-1000;
   }
 
-  &.is-highlight {
-    border-color: $clr-yellow-900;
+  &.is-discount strong {
+    color: $clr-green-1000;
+  }
+}
+
+.payment-summary-total {
+  font: $fw-bold 18px $font-heading;
+  color: $text-strong;
+
+  strong {
+    color: $clr-blue-1000;
+  }
+}
+
+.payment-hour-stepper {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+
+  strong {
+    font: $fw-bold 15px $font-heading;
+    color: $text-strong;
   }
 }
 
 .payment-step-btn {
-  background: $clr-primary-100;
-  color: $clr-blue-1000;
-  font-weight: $fw-bold;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border-radius: 50%;
+  border: none;
+  background: $surface-brand-subtle;
+  cursor: pointer;
 
   img {
     display: block;
@@ -78,78 +102,49 @@
   }
 }
 
-.payment-summary-head,
-.payment-summary-row,
-.payment-summary-total,
-.payment-method-option {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.payment-summary-rows {
-  gap: 6px;
-  padding: 8px 0;
-  border-block: 1px solid $clr-primary-100;
-}
-
-.payment-summary-row,
-.payment-summary-total {
-  font: 15px $font-heading;
-  color: $clr-blue-500;
-
-  strong {
-    color: $clr-blue-1000;
-  }
-
-  &.is-discount strong {
-    color: $clr-green-1000;
-  }
-}
-
-.payment-summary-total {
-  font: $fw-bold 20px $font-heading;
-  color: $text-primary;
-}
-
-.payment-hour-stepper,
-.payment-method-left {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
 .payment-method-option {
   padding: 10px 14px;
-  border-radius: 8px;
-  border: 1px solid $clr-primary-1000;
-  background: none;
+  border-radius: 10px;
+  border: 1px solid $border-brand-light;
+  background: $surface-card;
   cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
 
   &.is-active {
-    background: rgba(204, 226, 255, 0.3);
+    border-color: $border-brand-accent;
+    background: rgba(204, 226, 255, 0.25);
   }
 }
 
 .payment-method-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
   text-align: left;
 
   div {
     display: flex;
     flex-direction: column;
+    gap: 2px;
   }
 
   strong {
-    font: $fw-bold 15px $font-heading;
+    font: $fw-bold 14px $font-heading;
     color: $clr-blue-1000;
+  }
+
+  span {
+    font: 12px $font-heading;
+    color: $clr-blue-400;
   }
 }
 
 .payment-radio {
-  width: 16px;
-  height: 16px;
+  width: 18px;
+  height: 18px;
   border-radius: 50%;
-  border: 1px solid $clr-blue-1000;
+  border: 1.5px solid $clr-blue-1000;
+  flex-shrink: 0;
 
   &.is-checked {
     background: $clr-blue-1000;
@@ -164,11 +159,13 @@
   text-align: center;
 }
 
-:host-context([data-theme='dark']) .payment-step-btn {
-  background: $surface-brand-soft;
-  color: $text-on-brand;
+@media (max-width: $bp-mobile) {
+  .payment-summary-card,
+  .payment-methods-card {
+    padding: 14px 16px;
+  }
 
-  &.is-plus {
-    background: $surface-brand-primary;
+  .is-wallet-option {
+    display: none;
   }
 }

@@ -26,7 +26,7 @@ export class GarageCard {
 
   metaSummary = computed(() => {
     const item = this.garage();
-    return `${item.rating} (${item.reviewsCount}) · ${item.distance} · ${item.shortSummary}`;
+    return `${item.rating} · ${item.distance} · ${item.shortSummary}`;
   });
 
   onSelectCard = (): void => {

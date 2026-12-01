@@ -11,6 +11,7 @@ import { ChatService } from '../../services/chat.service';
 
 @Component({
   selector: 'app-chat-page',
+  standalone: true,
   imports: [ChatConversationList, ChatMessageThread],
   templateUrl: './chat-page.html',
   styleUrl: './chat-page.scss',

@@ -1,45 +1,28 @@
-<div class="payment-page">
-  <header class="payment-header">
-    <div class="payment-title-row" [class.is-pix-stage]="showPixStage()">
+<div class="payment-page" [class.is-pix-stage]="showPixStage()">
+  <header class="payment-header" [class.is-pix-stage]="showPixStage()">
+    <div class="payment-title-row">
       <a
         [routerLink]="showPixStage() ? '/payment' : '/home'"
+        (click)="showPixStage() ? onCancelPix() : null"
         class="payment-back-link back-button"
         aria-label="Voltar">
-        <img src="assets/icons/png/chevron-left-icon.png" alt="" aria-hidden="true" />
+        <img src="assets/icons/svg/back-icon.svg" alt="" aria-hidden="true" />
       </a>
       @if (!showPixStage()) {
         <h1 class="payment-title">Pagamento</h1>
       }
     </div>
-
-    <div class="payment-mode-switch" role="group" aria-label="Modo de cobrança">
-      <button
-        type="button"
-        class="payment-mode-btn"
-        [class.is-active]="billingMode() === 'day'"
-        (click)="onSetBillingMode('day')">
-        Por dia (Calendário)
-      </button>
-      <button
-        type="button"
-        class="payment-mode-btn"
-        [class.is-active]="billingMode() === 'hour'"
-        (click)="onSetBillingMode('hour')">
-        Por hora
-      </button>
-      <a routerLink="/payment/history" class="payment-history-link">
-        Histórico de pagamentos
-      </a>
-    </div>
   </header>
 
   @if (showPixStage() && selectedBookingId()) {
-    <app-pix-payment-card
-      [amount]="finalTotal()"
-      [pixCode]="pixCode()"
-      (paymentConfirmed)="onConfirmPixPayment()"
-      (cancelConfirmed)="onCancelPix()">
-    </app-pix-payment-card>
+    <div class="payment-pix-stage">
+      <app-pix-payment-card
+        [amount]="finalTotal()"
+        [pixCode]="pixCode()"
+        (paymentConfirmed)="onConfirmPixPayment()"
+        (cancelConfirmed)="onCancelPix()">
+      </app-pix-payment-card>
+    </div>
   } @else if (candidates().length > 0) {
     <div class="payment-layout">
       <section class="payment-candidates-grid" aria-label="Garagens para pagamento">
@@ -86,6 +69,4 @@
       <a routerLink="/booking">Ver minhas reservas</a>
     </section>
   }
-
-  <app-footer></app-footer>
 </div>
