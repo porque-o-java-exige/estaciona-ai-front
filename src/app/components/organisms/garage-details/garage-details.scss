@@ -102,7 +102,7 @@
   padding: 16px;
   border: 1px solid $border-brand;
   border-radius: 10px;
-  background-color: $surface-page;
+  background-color: $clr-white-1100;
   overflow: hidden;
 
   @media (max-width: $bp-mobile) {
@@ -216,7 +216,19 @@
 .garage-details-features-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
+  justify-items: stretch;
   gap: 15px 20px;
+
+  app-chip {
+    display: flex;
+    width: 100%;
+
+    ::ng-deep > * {
+      width: 100%;
+      justify-content: center;
+      text-align: center;
+    }
+  }
 
   @media (max-width: 560px) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -237,7 +249,7 @@
   padding: 16px 30px 16px 16px;
   border: 0;
   border-radius: 9px 9px 0 0;
-  background-color: #ffffff;
+  background-color: $clr-white-1100;
   border-bottom: 2px solid $clr-blue-100;
 
   @media (max-width: $bp-mobile) {
