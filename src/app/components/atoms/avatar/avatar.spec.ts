@@ -33,6 +33,6 @@ describe('Avatar', () => {
     const badge: HTMLImageElement | null =
       fixture.nativeElement.querySelector('.avatar-verified');
 
-    expect(badge?.getAttribute('src')).toBe('assets/images/png/check-circle-icon.png');
+    expect(badge?.getAttribute('src')).toBe('assets/icons/svg/check-circle-icon.svg');
   });
 });

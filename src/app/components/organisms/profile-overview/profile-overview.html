@@ -1,5 +1,5 @@
 <section class="identity-row" aria-label="Identidade do usuário">
-  <div class="identity-main">
+  <div class="identity-card">
     <app-avatar
       class="identity-avatar"
       [src]="user().avatarUrl"
@@ -9,14 +9,14 @@
     </app-avatar>
 
     <div class="identity-info">
-      <div class="identity-name-line">
-        <h2 class="user-name">{{ user().name }}</h2>
+      <h2 class="user-name">{{ user().name }}</h2>
+      <div class="identity-middle-line">
+        <p class="user-email">{{ user().email }}</p>
         <button type="button" class="edit-profile-btn" (click)="editProfile.emit()">
           <span>Editar</span>
           <img src="assets/icons/png/edit-icon.png" alt="" aria-hidden="true" width="13" height="13" />
         </button>
       </div>
-      <p class="user-email">{{ user().email }}</p>
       <div class="reputation-row">
         <img class="star-icon" src="assets/icons/png/star-yellow-icon.png" alt="" aria-hidden="true" />
         <strong class="rating-val">{{ user().rating }}</strong>
@@ -70,11 +70,11 @@
         <span class="spot-schedule">Hoje 15:00 - 17:00 - $16,00</span>
       </span>
 
-      <img class="chevron-icon" src="assets/icons/png/chevron-left-icon.png" alt="" aria-hidden="true" />
+      <img class="chevron-icon" src="assets/icons/svg/chevron-left-icon.svg" alt="" aria-hidden="true" />
     </a>
 
     <div class="reservation-footer">
-      <img src="assets/icons/png/shield-icon.png" alt="" aria-hidden="true" width="15" height="15" />
+      <img src="assets/icons/svg/shield-icon.svg" alt="" aria-hidden="true" width="15" height="15" />
       <span>Máximo de <strong>1 vaga reservada</strong> por vez</span>
     </div>
   </article>

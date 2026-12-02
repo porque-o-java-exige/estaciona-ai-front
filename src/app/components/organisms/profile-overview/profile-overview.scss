@@ -7,18 +7,22 @@
 }
 
 .identity-row {
-  display: flex;
+  display: grid;
+  grid-template-columns: 380px minmax(0, 1fr);
   align-items: center;
-  justify-content: space-between;
   gap: 20px;
   min-width: 0;
 }
 
-.identity-main {
+.identity-card {
   display: flex;
   align-items: center;
   gap: 16px;
   min-width: 0;
+  padding: 18px 20px;
+  border: 1px solid $clr-blue-900;
+  border-radius: 15px;
+  background: $surface-card;
 }
 
 .identity-avatar {
@@ -27,17 +31,20 @@
 
 .identity-info {
   display: flex;
+  flex: 1;
   flex-direction: column;
   align-items: flex-start;
-  gap: 4px;
+  gap: 5px;
   min-width: 0;
 }
 
-.identity-name-line {
+.identity-middle-line {
   display: flex;
   align-items: center;
-  gap: 16px;
-  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  min-width: 0;
 }
 
 .user-name {
@@ -53,12 +60,13 @@
   gap: 6px;
   height: 30px;
   padding: 0 12px;
-  border: 1px solid $border-brand-light;
+  border: 1px solid $clr-blue-900;
   border-radius: 8px;
   background: $surface-card;
   color: $text-brand;
   font: $fw-medium 12px $font-heading;
   cursor: pointer;
+  flex-shrink: 0;
 
   &:hover {
     background: $surface-brand-tint;
@@ -71,6 +79,12 @@
   font-size: 13px;
   font-weight: $fw-regular;
   color: $text-muted;
+}
+
+.user-email {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .reputation-row {
@@ -95,8 +109,6 @@
   display: flex;
   align-items: center;
   gap: 14px;
-  margin-right: auto;
-  margin-left: 24px;
 }
 
 .kpi-pill {
@@ -203,7 +215,7 @@
   justify-content: space-between;
   gap: 10px;
   padding: 16px 20px;
-  border: 1px solid $border-brand-light;
+  border: 1px solid $clr-blue-900;
   border-radius: 15px;
   background: $surface-card;
 }
@@ -280,14 +292,7 @@
 }
 
 @media (max-width: $bp-tablet) {
-  .identity-row {
-    flex-wrap: wrap;
-  }
-
-  .desktop-kpis {
-    margin-left: 0;
-  }
-
+  .identity-row,
   .wallet-row {
     grid-template-columns: 1fr;
   }
@@ -298,9 +303,18 @@
     gap: 16px;
   }
 
-  .identity-main {
+  .identity-row {
+    display: flex;
+  }
+
+  .identity-card {
     align-items: flex-start;
     gap: 16px;
+    width: 100%;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
   }
 
   .identity-avatar {

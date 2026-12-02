@@ -58,7 +58,7 @@ export class Sidebar {
       id: 'profile',
       label: 'Perfil',
       route: '/profile',
-      activeIcon: 'assets/icons/png/user-icon.png',
+      activeIcon: 'assets/icons/svg/user-icon.svg',
       inactiveIcon: 'assets/icons/png/opacity-user-icon.png',
     },
   ];
