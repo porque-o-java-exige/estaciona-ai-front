@@ -16,6 +16,7 @@ import { FeedbackService } from '../../services/feedback.service';
 
 @Component({
   selector: 'app-profile-page',
+  standalone: true,
   imports: [FormsModule, RouterLink, Footer, ProfileOverview, ProfileTabsContent],
   templateUrl: './profile-page.html',
   styleUrl: './profile-page.scss',

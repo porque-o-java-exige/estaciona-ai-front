@@ -93,7 +93,7 @@
   @media (max-width: $bp-mobile) {
     right: 12px;
     left: 12px;
-    bottom: 58px;
+    bottom: 16px;
     max-width: none;
   }
 }
@@ -186,26 +186,5 @@
 
   &:hover {
     text-decoration: underline;
-  }
-}
-
-.home-map-list-toggle {
-  position: absolute;
-  right: 16px;
-  bottom: 16px;
-  z-index: 4;
-  padding: 10px 16px;
-  border-radius: 999px;
-  background-color: $clr-blue-1100;
-  color: $clr-white-1100;
-  font-size: 13px;
-  font-weight: $fw-bold;
-  text-decoration: none;
-  box-shadow: 0 6px 18px rgba(21, 72, 149, 0.35);
-}
-
-@media (max-width: $bp-mobile) {
-  .home-map-list-toggle {
-    display: none;
   }
 }
