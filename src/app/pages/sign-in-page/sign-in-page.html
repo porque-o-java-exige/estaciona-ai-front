@@ -1,4 +1,28 @@
 <section class="auth-page">
+  <aside class="auth-hero" aria-hidden="true">
+    <div class="auth-hero-feature">
+      <img class="auth-hero-icon" src="assets/hero/shield-icon.svg" alt="" />
+      <div class="auth-hero-copy">
+        <strong class="auth-hero-title">Mais Segurança</strong>
+        <span class="auth-hero-subtitle">Vagas verificadas e confiáveis</span>
+      </div>
+    </div>
+    <div class="auth-hero-feature">
+      <img class="auth-hero-icon" src="assets/hero/payment-icon.svg" alt="" />
+      <div class="auth-hero-copy">
+        <strong class="auth-hero-title">Economia</strong>
+        <span class="auth-hero-subtitle">Pague apenas pelo que usar</span>
+      </div>
+    </div>
+    <div class="auth-hero-feature">
+      <img class="auth-hero-icon" src="assets/hero/pin-map-icon.svg" alt="" />
+      <div class="auth-hero-copy">
+        <strong class="auth-hero-title">Praticidade</strong>
+        <span class="auth-hero-subtitle">Encontre vagas por perto de você, com poucos cliques</span>
+      </div>
+    </div>
+  </aside>
+
   <div class="auth-mobile-logo">
     <app-logo size="md" linkTo="/sign-in"></app-logo>
   </div>
@@ -24,12 +48,12 @@
           enterkeyhint="next"
           [isRequired]="true"
           placeholder="meuexemplodeemail@email.com"
-          hint="exemplo → meuexemplodeemail@email.com"
+          hint="Ex: meuexemplodeemail@email.com"
           [(ngModel)]="email">
         </app-input>
       </div>
 
-      <div class="auth-field">
+      <div class="auth-field auth-password-field">
         <label class="sr-only" for="current-password">Senha</label>
         <app-input
           inputId="current-password"
@@ -40,9 +64,14 @@
           enterkeyhint="done"
           [isRequired]="true"
           placeholder="**************"
-          hint="exemplo → meuexemplodesenha123@"
           [(ngModel)]="password">
         </app-input>
+        <div class="auth-password-hint-row">
+          <span>Ex: meuexemplodesenha123@</span>
+          <a routerLink="/sign-in" class="auth-link auth-forgot-link">
+            Esqueceu a senha ?
+          </a>
+        </div>
       </div>
 
       <app-button
@@ -52,9 +81,6 @@
         text="Entrar">
       </app-button>
 
-      <a routerLink="/sign-in" class="auth-link auth-forgot-link">
-        Esqueceu a senha ?
-      </a>
     </form>
 
     <div class="auth-social-section">

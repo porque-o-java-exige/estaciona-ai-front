@@ -14,142 +14,234 @@
 
 .auth-page {
   display: flex;
+  flex-direction: row;
+  align-items: stretch;
+  min-height: 100dvh;
+  width: 100%;
+  background-color: $surface-page;
+}
+
+.auth-hero {
+  flex: 1 1 50%;
+  display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  min-height: 100dvh;
-  width: 100%;
-  padding: 40px 16px;
-  background-color: $surface-page;
-  background-image: linear-gradient(
-    180deg,
-    rgba(146, 194, 255, 0.16) 0%,
-    rgba(146, 194, 255, 0.13) 16%,
-    rgba(146, 194, 255, 0.1) 27%,
-    rgba(146, 194, 255, 0.07) 41%,
-    rgba(146, 194, 255, 0.04) 54%,
-    rgba(146, 194, 255, 0.01) 66%
-  );
+  gap: 72px;
+  padding: 72px 80px;
+  background-color: $clr-blue-1100;
+  background-image:
+    linear-gradient(
+      180deg,
+      rgba(34, 102, 207, 0.1) 0%,
+      rgba(17, 51, 104, 0.28) 28%,
+      rgba(12, 37, 76, 0.47) 47%,
+      rgba(9, 26, 52, 0.71) 71%,
+      rgba(4, 13, 26, 0.76) 76%,
+      rgba(2, 6, 13, 0.82) 82%,
+      rgba(1, 6, 3, 0.86) 86%,
+      rgba(0, 0, 0, 0.91) 91%
+    ),
+    url('/assets/hero/hero-image.png');
+  background-size: cover;
+  background-position: center;
+}
 
-  .auth-mobile-logo {
-    display: none;
+.auth-hero-feature {
+  display: flex;
+  align-items: center;
+  gap: 32px;
+  max-width: 690px;
+}
+
+.auth-hero-icon {
+  width: 128px;
+  height: 128px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background-color: $clr-white-1000;
+  object-fit: contain;
+  padding: 26px;
+}
+
+.auth-hero-copy {
+  display: flex;
+  flex-direction: column;
+}
+
+.auth-hero-title {
+  font-family: $font-heading;
+  font-size: 42px;
+  font-weight: $fw-bold;
+  line-height: 53.6px;
+  color: $clr-white-1000;
+}
+
+.auth-hero-subtitle {
+  font-family: $font-heading;
+  font-size: 32px;
+  font-weight: $fw-bold;
+  line-height: 40.8px;
+  color: $clr-white-1000;
+}
+
+.auth-mobile-logo {
+  display: none;
+}
+
+.auth-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  flex: 0 0 50%;
+  width: 100%;
+  max-width: 960px;
+  min-height: 100dvh;
+  padding: 50px 30px;
+  gap: 10px;
+  overflow-y: auto;
+  background-color: $surface-card;
+  border: 1px solid $clr-blue-900;
+  border-left: none;
+  border-radius: 30px 0 0 30px;
+
+  > * {
+    width: 100%;
+    max-width: 860px;
   }
 
-  .auth-card {
+  .auth-desktop-logo {
+    display: flex;
+    justify-content: center;
+    padding: 48px 24px;
+  }
+
+  .auth-form {
     display: flex;
     flex-direction: column;
     align-items: center;
     width: 100%;
-    max-width: 640px;
-    padding: 30px 20px;
-    gap: 10px;
-    background-color: $clr-white-1100;
-    border: 1px solid $clr-blue-600;
-    border-radius: 30px;
+    gap: 15px;
 
-    .auth-desktop-logo {
-      display: flex;
-      justify-content: center;
-      padding: 36px 24px;
-    }
-
-    .auth-form {
-      display: flex;
-      flex-direction: column;
-      align-items: stretch;
+    .form-feedback {
       width: 100%;
-      gap: 15px;
-
-      .form-feedback {
-        width: 100%;
-        margin: 0;
-        color: $status-danger;
-        font-size: 13px;
-      }
-
-      .auth-field {
-        width: 100%;
-      }
-
-      app-button {
-        width: 100%;
-        display: block;
-      }
+      margin: 0;
+      color: $status-danger;
+      font-size: 13px;
     }
 
-    .auth-link {
-      font-family: $font-primary;
-      font-size: 18px;
-      font-weight: 400;
-      color: $clr-blue-600;
-      text-decoration: underline;
-      cursor: pointer;
-      transition: color 0.15s ease;
-
-      &:hover {
-        color: $clr-blue-1000;
-      }
-    }
-
-    .auth-social-section {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
+    .auth-field {
       width: 100%;
-      padding-top: 15px;
+    }
+
+    .auth-password-hint-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
       gap: 12px;
+      margin: 6px 2px 0;
+      font-size: 12.5px;
+      color: $text-muted;
+    }
 
-      .auth-divider {
-        display: flex;
-        align-items: center;
-        width: 100%;
-        gap: 20px;
+    .auth-forgot-link {
+      flex: 0 0 auto;
+      font-size: inherit;
+      white-space: nowrap;
+    }
 
-        .auth-divider-bar {
-          flex: 1;
-          height: 4px;
-          background-color: $clr-blue-100;
-          border-radius: 50px;
-        }
-
-        .auth-divider-text {
-          font-family: $font-primary;
-          font-size: 18px;
-          font-weight: 400;
-          color: $clr-blue-800;
-          white-space: nowrap;
-        }
-      }
-
-      app-button {
-        width: 100%;
-        display: block;
-      }
+    app-button {
+      width: 100%;
+      display: block;
     }
   }
 
-  @media (max-width: 768px) {
-    justify-content: flex-start;
-    padding: 40px 0 24px;
-    gap: 15px;
+  .auth-link {
+    font-family: $font-primary;
+    font-size: 18px;
+    font-weight: 400;
+    color: $clr-blue-1000;
+    text-decoration: underline;
+    cursor: pointer;
+    transition: color 0.15s ease;
 
-    .auth-mobile-logo {
-      display: flex;
-      justify-content: center;
-      padding: 32px 16px;
+    &:hover {
+      color: $clr-blue-800;
     }
+  }
 
-    .auth-card {
-      max-width: 100%;
-      border-radius: 0;
-      border-left: none;
-      border-right: none;
-      border-color: $border-brand-subtle;
-      padding: 30px 20px;
+  .auth-social-section {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 100%;
+    padding-top: 15px;
+    gap: 12px;
 
-      .auth-desktop-logo {
-        display: none;
+    .auth-divider {
+      display: flex;
+      align-items: center;
+      width: 100%;
+      gap: 20px;
+
+      .auth-divider-bar {
+        flex: 1;
+        height: 4px;
+        background-color: $clr-blue-100;
+        border-radius: 50px;
+      }
+
+      .auth-divider-text {
+        font-family: $font-primary;
+        font-size: 18px;
+        font-weight: 400;
+        color: $clr-blue-800;
+        white-space: nowrap;
       }
     }
+
+    app-button {
+      width: 100%;
+      display: block;
+    }
+  }
+}
+
+@media (max-width: 768px) {
+  .auth-page {
+    flex-direction: column;
+    justify-content: flex-start;
+    padding: 0;
+    gap: 0;
+  }
+
+  .auth-hero {
+    display: none;
+  }
+
+  .auth-mobile-logo {
+    display: flex;
+    justify-content: center;
+    padding: 32px 16px;
+  }
+
+  .auth-card {
+    flex: 1 1 auto;
+    max-width: 100%;
+    min-height: auto;
+    border: none;
+    border-radius: 0;
+    padding: 30px 20px;
+
+    .auth-desktop-logo {
+      display: none;
+    }
+  }
+}
+
+@media (max-width: 380px) {
+  .auth-card .auth-form .auth-password-hint-row {
+    gap: 6px;
+    font-size: 11px;
   }
 }

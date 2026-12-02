@@ -1,35 +1,57 @@
 @use '../../../../styles/variables' as *;
 
+:host {
+  display: flex;
+  min-width: 0;
+}
+
 .payment-garage-card {
   display: flex;
   flex-direction: column;
-  border: 1px solid $clr-primary-100;
+  flex: 1;
+  min-width: 0;
+  border: 1px solid $border-brand-light;
   border-radius: 8px;
-  background: $clr-white-1100;
+  background: $surface-card;
   overflow: hidden;
-  opacity: 0.62;
+  opacity: 0.72;
   cursor: pointer;
+  transition: opacity 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
 
   &.is-selected,
   &:hover {
     opacity: 1;
-    border-color: $clr-blue-600;
+    border-color: $border-brand-accent;
   }
 }
 
 .payment-garage-photo {
+  display: block;
   width: 100%;
-  height: 150px;
+  height: 128px !important;
+  max-height: 128px;
+  flex: 0 0 128px;
+  overflow: hidden;
+
+  ::ng-deep img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
 }
 
 .payment-garage-body {
   position: relative;
   display: flex;
+  flex: 1 0 auto;
   align-items: center;
-  padding: 12px 60px 12px 16px;
+  padding: 10px 52px 12px 14px;
 }
 
 .payment-garage-info {
+  display: flex;
+  flex-direction: column;
   flex: 1 1 0;
   min-width: 0;
 }
@@ -37,40 +59,49 @@
 app-selection-control {
   position: absolute;
   top: 50%;
-  right: 20px;
+  right: 16px;
   display: block;
-  width: 28px;
-  height: 28px;
+  width: 24px;
+  height: 24px;
   transform: translateY(-50%);
 }
 
 .payment-garage-name {
   margin: 0;
-  font: $fw-bold 16px $font-heading;
+  font: $fw-bold 14px/1.25 $font-heading;
+  color: $text-strong;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .payment-garage-addr {
   margin: 2px 0 8px;
-  font-size: 14px;
-  color: $clr-black-700;
+  font-size: 12px;
+  color: $text-muted;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .payment-garage-meta {
+  margin-top: auto;
   display: flex;
   align-items: center;
   gap: 10px;
-  font-size: 13px;
+  font-size: 11px;
   color: $clr-blue-400;
 
   span {
     display: inline-flex;
     align-items: center;
     gap: 3px;
+    white-space: nowrap;
   }
 
   img {
-    width: 14px;
-    height: 14px;
+    width: 12px;
+    height: 12px;
     object-fit: contain;
   }
 }
@@ -78,48 +109,47 @@ app-selection-control {
 @media (max-width: $bp-mobile) {
   .payment-garage-card {
     flex-direction: row;
-    min-height: 70px;
+    align-items: stretch;
+    min-height: 74px;
+    border-radius: 8px;
   }
 
   .payment-garage-photo {
-    width: 64px !important;
-    height: 70px !important;
-    flex: 0 0 64px;
+    width: 76px !important;
+    min-width: 76px;
+    height: auto !important;
+    max-height: none;
+    min-height: 74px;
+    flex: 0 0 76px;
   }
 
   .payment-garage-body {
+    flex: 1;
     min-width: 0;
-    padding: 6px 52px 6px 8px;
-    gap: 6px;
+    padding: 8px 46px 8px 12px;
+  }
+
+  .payment-garage-info {
+    justify-content: center;
+    gap: 2px;
   }
 
   app-selection-control {
-    right: 16px;
+    right: 14px;
   }
 
   .payment-garage-name {
-    overflow: hidden;
-    font-size: 12px;
-    white-space: nowrap;
-    text-overflow: ellipsis;
+    font-size: 13px;
   }
 
   .payment-garage-addr {
-    margin-bottom: 4px;
+    margin: 1px 0 4px;
     font-size: 11px;
   }
 
   .payment-garage-meta {
-    gap: 8px;
-    font-size: 10px;
-
-    img {
-      width: 12px;
-      height: 12px;
-    }
-  }
-
-  app-selection-control {
-    margin-left: auto;
+    flex-wrap: wrap;
+    gap: 4px 10px;
+    font-size: 11px;
   }
 }

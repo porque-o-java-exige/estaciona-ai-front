@@ -9,7 +9,7 @@ Tela de aviso para funcionalidades ainda não disponíveis, baseada na referênc
 ## Assets
 
 - `assets/images/png/coming-soon-illustration.png`: ilustração da tela.
-- `assets/icons/png/chevron-left-icon.png`: ação para voltar ao perfil.
+- `assets/icons/svg/chevron-left-icon.svg`: ação para voltar ao perfil.
 
 ## Execução
 

@@ -1,42 +1,29 @@
-<div class="payment-page">
-  <header class="payment-header">
-    <div class="payment-title-row" [class.is-pix-stage]="showPixStage()">
+<div class="payment-page" [class.is-pix-stage]="showPixStage()">
+  <header class="payment-header" [class.is-pix-stage]="showPixStage()">
+    <div class="payment-title-row">
       <a
         [routerLink]="showPixStage() ? '/payment' : '/home'"
-        class="payment-back-link"
+        (click)="showPixStage() ? onCancelPix() : null"
+        class="payment-back-link back-button"
         aria-label="Voltar">
-        <img src="assets/icons/png/chevron-left-icon.png" alt="" aria-hidden="true" />
+        <img src="assets/icons/svg/back-icon.svg" alt="" aria-hidden="true" />
       </a>
       @if (!showPixStage()) {
         <h1 class="payment-title">Pagamento</h1>
       }
     </div>
-
-    <div class="payment-mode-switch" role="group" aria-label="Modo de cobrança">
-      <button
-        type="button"
-        class="payment-mode-btn"
-        [class.is-active]="billingMode() === 'day'"
-        (click)="onSetBillingMode('day')">
-        Por dia (Calendário)
-      </button>
-      <button
-        type="button"
-        class="payment-mode-btn"
-        [class.is-active]="billingMode() === 'hour'"
-        (click)="onSetBillingMode('hour')">
-        Por hora
-      </button>
-    </div>
   </header>
 
-  @if (showPixStage()) {
-    <app-pix-payment-card
-      [amount]="finalTotal()"
-      [pixCode]="pixCode()"
-      (cancelConfirmed)="onCancelPix()">
-    </app-pix-payment-card>
-  } @else {
+  @if (showPixStage() && selectedBookingId()) {
+    <div class="payment-pix-stage">
+      <app-pix-payment-card
+        [amount]="finalTotal()"
+        [pixCode]="pixCode()"
+        (paymentConfirmed)="onConfirmPixPayment()"
+        (cancelConfirmed)="onCancelPix()">
+      </app-pix-payment-card>
+    </div>
+  } @else if (candidates().length > 0) {
     <div class="payment-layout">
       <section class="payment-candidates-grid" aria-label="Garagens para pagamento">
         @for (item of candidates(); track item.id) {
@@ -48,30 +35,38 @@
         }
       </section>
 
-      <app-payment-checkout
-        [billingMode]="billingMode()"
-        [selectedDays]="selectedDays()"
-        [selectedHours]="selectedHours()"
-        [calendarDays]="calendarDays"
-        [weekDays]="weekDays"
-        [paymentMethod]="paymentMethod()"
-        [walletBalance]="walletBalance()"
-        [baseSubtotal]="baseSubtotal()"
-        [serviceFee]="serviceFee()"
-        [discountAmount]="discountAmount()"
-        [finalTotal]="finalTotal()"
-        [payButtonVariant]="payButtonVariant()"
-        [payButtonText]="payButtonText()"
-        (billingModeChange)="onSetBillingMode($event)"
-        (calendarDayToggled)="onToggleDay($event)"
-        (reserveSpot)="onReserveSpot()"
-        (hoursDecrement)="onDecrementHours()"
-        (hoursIncrement)="onIncrementHours()"
-        (paymentMethodChange)="onSelectPaymentMethod($event)"
-        (paymentSubmitted)="onSubmitPayment()">
-      </app-payment-checkout>
+      @if (selectedBookingId()) {
+        <app-payment-checkout
+          [billingMode]="billingMode()"
+          [selectedDays]="selectedDays()"
+          [selectedHours]="selectedHours()"
+          [calendarDays]="calendarDays"
+          [weekDays]="weekDays"
+          [paymentMethod]="paymentMethod()"
+          [walletBalance]="walletBalance()"
+          [baseSubtotal]="baseSubtotal()"
+          [serviceFee]="serviceFee()"
+          [discountAmount]="discountAmount()"
+          [finalTotal]="finalTotal()"
+          [payButtonVariant]="payButtonVariant()"
+          [payButtonText]="payButtonText()"
+          (billingModeChange)="onSetBillingMode($event)"
+          (calendarDayToggled)="onToggleDay($event)"
+          (reserveSpot)="onReserveSpot()"
+          (hoursDecrement)="onDecrementHours()"
+          (hoursIncrement)="onIncrementHours()"
+          (paymentMethodChange)="onSelectPaymentMethod($event)"
+          (paymentSubmitted)="onSubmitPayment()">
+        </app-payment-checkout>
+      } @else {
+        <p class="payment-selection-prompt">Selecione uma reserva pendente para continuar.</p>
+      }
     </div>
+  } @else {
+    <section class="payment-empty-state">
+      <h2>Nenhum pagamento pendente</h2>
+      <p>As reservas pagas continuam disponíveis na tela de reservas e no histórico.</p>
+      <a routerLink="/booking">Ver minhas reservas</a>
+    </section>
   }
-
-  <app-footer></app-footer>
 </div>

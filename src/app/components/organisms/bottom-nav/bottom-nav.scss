@@ -8,8 +8,8 @@
   transform: translateX(-50%);
   width: min(calc(100% - 32px), 390px);
   max-width: 390px;
-  background-color: $clr-white-1000;
-  border: 1px solid $clr-primary-900;
+  background-color: $surface-card;
+  border: 1px solid $border-brand;
   border-radius: 50px;
   box-shadow: 0px 4px 16px rgba(0, 0, 0, 0.08);
   z-index: 50;
@@ -34,6 +34,7 @@
 
   .app-bottom-nav-link {
     display: flex;
+    min-height: 44px;
     flex-direction: column;
     align-items: center;
     text-decoration: none;
@@ -77,23 +78,33 @@
       font-family: $font-primary;
       font-size: 12px;
       font-weight: 400;
-      color: $clr-blue-600;
+      color: $text-brand-accent;
       text-align: center;
     }
 
     &.app-bottom-nav-link-active {
       .app-bottom-nav-pill {
-        background-color: $clr-primary-500;
+        background-color: $surface-brand-active;
       }
 
       .app-bottom-nav-label {
         font-weight: 700;
-        color: $clr-blue-1000;
+        color: $text-brand;
       }
     }
   }
 
   @media (max-width: $bp-mobile) {
     display: flex;
+  }
+}
+
+:host-context([data-theme='dark']) .app-bottom-nav-link-active {
+  &.app-bottom-nav-link .app-bottom-nav-pill {
+    background-color: $surface-brand-primary;
+  }
+
+  &.app-bottom-nav-link .app-bottom-nav-label {
+    color: $text-on-brand;
   }
 }

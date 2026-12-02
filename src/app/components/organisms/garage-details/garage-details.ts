@@ -15,6 +15,8 @@ export class GarageDetails {
   garage = input.required<GarageItem>();
   spotsRemainingText = input.required<string>();
   reviewsSubtext = input.required<string>();
+  priceAmount = input.required<number>();
+  pricePeriod = input.required<string>();
 
   openChat = output<void>();
   addToBooking = output<void>();

@@ -2,10 +2,11 @@
 
 :host {
   display: flex;
-  width: clamp(320px, 38%, 460px);
+  width: 560px;
+  max-width: 42%;
   flex-shrink: 0;
+  background: $surface-page;
   border-right: 1px solid $border-brand-light;
-  background: $surface-elevated;
 }
 
 .conversations-pane,
@@ -21,28 +22,24 @@
 .pane-header {
   display: flex;
   align-items: center;
-  height: 66px;
-  padding: 0 20px;
-  gap: 16px;
-  background: $surface-card;
+  height: 64px;
+  padding: 14px 20px;
+  gap: 14px;
   border-bottom: 1px solid $border-brand-light;
+  background-color: transparent;
 }
 
 .pane-title {
   margin: 0;
-  font-size: 24px;
+  font-family: $font-heading;
+  font-size: 20px;
   font-weight: $fw-bold;
-  color: $text-primary;
+  line-height: 1.25;
+  color: $text-strong;
 }
 
 .conversation-back-link {
   display: none;
-
-  img {
-    display: block;
-    width: 20px;
-    height: 20px;
-  }
 }
 
 .count-badge,
@@ -50,22 +47,27 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  height: 30px;
-  min-width: 30px;
-  padding: 0 8px;
-  border-radius: 50px;
+  border-radius: 50%;
+  font-family: $font-heading;
   font-weight: $fw-bold;
 }
 
 .count-badge {
-  border: 1px solid $border-brand-soft;
-  color: $text-brand-accent;
+  width: 30px;
+  height: 30px;
+  background: transparent;
+  border: 1px solid $border-brand-light;
+  color: $clr-blue-600;
+  font-size: 13px;
 }
 
 .unread-badge {
-  background: $surface-brand-soft;
-  color: $text-brand;
-  font-size: 14px;
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
+  background: $surface-brand-subtle;
+  color: $clr-blue-1000;
+  font-size: 12px;
 }
 
 .conversations-list {
@@ -78,22 +80,23 @@
   display: flex;
   align-items: center;
   width: 100%;
-  padding: 18px 20px;
-  gap: 16px;
-  background: $surface-elevated;
+  min-height: 96px;
+  padding: 18px 24px;
+  gap: 20px;
+  background: transparent;
   border: 0;
   border-bottom: 1px solid $border-brand-light;
   text-align: left;
   cursor: pointer;
+  transition: background-color 0.15s ease;
 
-  &:hover,
-  &.active {
-    background: $surface-brand-tint;
+  &:hover {
+    background: rgba(211, 226, 248, 0.35);
   }
 
   &.active {
-    outline: 1px solid $border-brand-strong;
-    outline-offset: -1px;
+    background: rgba(211, 226, 248, 0.55);
+    box-shadow: inset 0 0 0 1px $clr-blue-1000;
   }
 }
 
@@ -101,6 +104,7 @@
   display: flex;
   flex: 1;
   min-width: 0;
+  align-items: center;
   justify-content: space-between;
   gap: 12px;
 }
@@ -111,26 +115,44 @@
 }
 
 .contact-name {
-  font-size: 20px;
-  color: $text-primary;
-}
-
-.last-message,
-.last-time {
-  margin: 4px 0 0;
-  font-size: 14px;
-  color: $text-muted;
+  display: block;
+  font-family: $font-heading;
+  font-size: 16px;
+  font-weight: $fw-bold;
+  line-height: 1.25;
+  color: $text-strong;
 }
 
 .last-message {
+  margin: 4px 0 0;
+  font-family: $font-heading;
+  font-size: 13px;
+  color: $text-muted;
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
 
+.conv-side {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.last-time {
+  margin: 0;
+  font-family: $font-heading;
+  font-size: 12px;
+  color: $text-muted;
+  white-space: nowrap;
+}
+
 @media (max-width: $bp-mobile) {
   :host {
     width: 100%;
+    max-width: 100%;
     border: 0;
   }
 
@@ -139,10 +161,11 @@
   }
 
   .pane-header {
-    height: 64px;
-    padding: 0 20px;
-    gap: 16px;
+    height: 60px;
+    padding: 0 16px;
+    gap: 12px;
     background: $surface-page;
+    border-bottom-color: $border-brand-light;
   }
 
   .conversation-back-link {
@@ -151,24 +174,26 @@
   }
 
   .pane-title {
-    font-size: 24px;
+    font-size: 22px;
   }
 
   .count-badge {
-    width: 36px;
-    height: 36px;
-    font-size: 16px;
+    width: 32px;
+    height: 32px;
+    font-size: 14px;
   }
 
   .conversation-item {
-    padding: 14px 0;
+    min-height: 82px;
+    padding: 14px 16px;
     gap: 16px;
     background: transparent;
+    border-bottom-color: $border-brand-light;
 
     &:hover,
     &.active {
       background: transparent;
-      outline: 0;
+      box-shadow: none;
     }
   }
 
@@ -186,8 +211,8 @@
   }
 
   .unread-badge {
-    min-width: 30px;
-    height: 30px;
-    font-size: 14px;
+    width: 26px;
+    height: 26px;
+    font-size: 13px;
   }
 }

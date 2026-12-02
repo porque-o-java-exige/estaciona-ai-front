@@ -1,0 +1,111 @@
+FRAME 'Desktop - 1920 x 1080 - Login' [0,0 1920x1080] fill/stroke=#FFFFFF layout=HORIZONTAL gap=- pad=-,-,-,- align=MAX/None
+  FRAME 'Frame 260' [0,0 990x1080] fill/stroke=IMAGE(b15d03ae),LINEAR(#2266CF@0.10,#113368@0.28,#0C254C@0.47,#091A34@0.71,#040D1A@0.76,#02060D@0.82,#010306@0.86,#000000@0.91) layout=VERTICAL gap=72 pad=150,-,150,- align=CENTER/None
+    FRAME 'Frame 262' [150,264 483x136] layout=HORIZONTAL gap=32 pad=-,-,-,- align=None/CENTER
+      FRAME 'Escudo — P&B' [150,268 128x128] r=64
+        VECTOR 'Vector' [150,268 128x128] fill/stroke=#FFFFFF
+        VECTOR 'Vector' [150,268 128x128] fill/stroke=#000000
+        VECTOR 'Vector' [151.5,296.1 9.6x22.9] fill/stroke=#FFFFFF
+        VECTOR 'Vector' [235.5,271.9 17.6x9.7] fill/stroke=#FFFFFF
+        VECTOR 'Vector' [195.4,392.7 5.3x1.4] fill/stroke=#FFFFFF
+        VECTOR 'Vector' [178.2,290.9 71.1x81.4] fill/stroke=#000000
+        VECTOR 'Vector' [183.7,296.4 60.1x70.6] fill/stroke=#FFFFFF
+        VECTOR 'Vector' [197.4,318.1 35.4x24.5] fill/stroke=#000000
+      FRAME 'Frame 261' [310,264 323x136] layout=VERTICAL gap=- pad=-,-,-,- align=None/None
+        TEXT 'Mais Segurança' [310,264 323x54] fill/stroke=#FFFFFF TEXT='Mais Segurança' font=Space Grotesk/700 42.0px ls=0.0 lh=53.592002868652344
+        TEXT 'Vagas verificadas e confiáveis' [310,318 272x82] fill/stroke=#FFFFFF TEXT='Vagas verificadas
+e confiáveis' font=Space Grotesk/700 32.0px ls=0.0 lh=40.832000732421875
+    FRAME 'Frame 264' [150,472 393x136] layout=HORIZONTAL gap=32 pad=-,-,-,- align=None/CENTER
+      FRAME 'Pagamento — P&B' [150,476 128x128] r=64
+        VECTOR 'Vector' [150,476 128x128] fill/stroke=#FFFFFF
+        VECTOR 'Vector' [150,476 128x128] fill/stroke=#000000
+        VECTOR 'Vector' [151.5,504 9.4x22.4] fill/stroke=#FFFFFF
+        VECTOR 'Vector' [242.3,483.1 10.2x6.5] fill/stroke=#FFFFFF
+        VECTOR 'Vector' [190.3,598.2 4.6x1.7] fill/stroke=#FFFFFF
+        VECTOR 'Vector' [171,497 85.2x85.2] fill/stroke=#000000
+        VECTOR 'Vector' [176.4,502.4 74.3x74.3] fill/stroke=#FFFFFF
+        VECTOR 'Vector' [197.8,507.5 31x64.4] fill/stroke=#000000
+        VECTOR 'Vector' [213.4,523.6 3.4x0.3] fill/stroke=#FFFFFF
+      FRAME 'Frame 263' [310,472 233x136] layout=VERTICAL gap=- pad=-,-,-,- align=None/None
+        TEXT 'Economia' [310,472 233x54] fill/stroke=#FFFFFF TEXT='Economia' font=Space Grotesk/700 42.0px ls=0.0 lh=53.592002868652344
+        TEXT 'Pague apenas pelo que usar' [310,526 233x82] fill/stroke=#FFFFFF TEXT='Pague apenas pelo que usar' font=Space Grotesk/700 32.0px ls=0.0 lh=40.832000732421875
+    FRAME 'Frame 266' [150,680 690x136] layout=HORIZONTAL gap=32 pad=-,-,-,- align=None/CENTER
+      FRAME 'Localização — P&B' [150,684 128x128] r=64
+        VECTOR 'Vector' [150,684 128x128] fill/stroke=#FFFFFF
+        VECTOR 'Vector' [150,684 128x128] fill/stroke=#000000
+        VECTOR 'Vector' [151.5,712 9.4x22.4] fill/stroke=#FFFFFF
+        VECTOR 'Vector' [242.3,691.1 10.2x6.5] fill/stroke=#FFFFFF
+        VECTOR 'Vector' [190.3,806.2 4.6x1.7] fill/stroke=#FFFFFF
+        VECTOR 'Vector' [185.8,703.1 55.7x71.6] fill/stroke=#000000
+        VECTOR 'Vector' [191.2,708.6 44.8x59.7] fill/stroke=#FFFFFF
+        VECTOR 'Vector' [197.3,714.6 32.8x32.8] fill/stroke=#000000
+        VECTOR 'Vector' [202.8,720 21.8x21.8] fill/stroke=#FFFFFF
+        VECTOR 'Vector' [185.8,780.8 55.7x12.9] fill/stroke=#000000
+        VECTOR 'Vector' [197.4,786.3 33.2x1.9] fill/stroke=#FFFFFF
+      FRAME 'Frame 265' [310,680 445x136] layout=VERTICAL gap=- pad=-,-,-,- align=None/None
+        TEXT 'Praticidade' [310,680 445x54] fill/stroke=#FFFFFF TEXT='Praticidade' font=Space Grotesk/700 42.0px ls=0.0 lh=53.592002868652344
+        TEXT 'Encontre vagas por perto de você, com poucos cliques' [310,734 445x82] fill/stroke=#FFFFFF TEXT='Encontre vagas por perto de você, com poucos cliques' font=Space Grotesk/700 32.0px ls=0.0 lh=40.832000732421875
+  FRAME 'Frame 16' [960,0 960x1080] fill/stroke=#FAFAFA,#2266CF r=30 layout=VERTICAL gap=10 pad=50,30,50,30 align=CENTER/CENTER
+    FRAME 'logotipo' [1230,246.5 420x156] layout=VERTICAL gap=10 pad=48,48,48,48 align=None/None
+      INSTANCE 'Frame 210' [1278,294.5 324x60] layout=HORIZONTAL gap=12 pad=-,-,-,- align=None/MAX
+        GROUP 'Group 25' [1278,294.5 69x60] radii=0,0,0,0
+          RECTANGLE 'Rectangle 78' [1315.9,330 5.3x2.7] fill/stroke=#4683E1 radii=3,3,1.8,1.8
+          RECTANGLE 'Rectangle 90' [1304.2,330 5.3x2.7] fill/stroke=#4683E1 radii=3,3,1.8,1.8
+          VECTOR 'Rectangle 67' [1314.9,332.9 6.8x7.7] fill/stroke=#4683E1 radii=0,0,0,0
+          VECTOR 'Rectangle 91' [1303.3,332.9 6.8x7.7] fill/stroke=#4683E1 radii=0,0,0,0
+          GROUP 'Group 20' [1315.9,333.9 4.9x4.8]
+            ELLIPSE 'Ellipse 15' [1315.9,333.9 4.9x4.8] fill/stroke=#164690
+            ELLIPSE 'Ellipse 16' [1316.9,334.7 2.8x2.8] fill/stroke=#164690
+          VECTOR 'Vector' [1278,294.5 69x60] fill/stroke=#2266CF
+          VECTOR 'Vector' [1292.4,326.7 40x27.7] fill/stroke=#2266CF
+          RECTANGLE 'Rectangle 95' [1289.7,315.6 45.6x1.9] fill/stroke=#2266CF r=3
+          RECTANGLE 'Rectangle 96' [1289.7,319 45.6x1.9] fill/stroke=#2266CF r=3
+          RECTANGLE 'Rectangle 97' [1289.7,322.3 45.6x1.9] fill/stroke=#2266CF r=3
+        TEXT 'ESTACIONA AI' [1359,301.5 242x53] fill/stroke=#FFFFFF,#000000 TEXT='ESTACIONA AI' font=Fugaz One/400 36.0px ls=0.0 lh=52.84800338745117
+    FRAME 'Frame 7' [1010,412.5 860x276] layout=VERTICAL gap=15 pad=-,-,-,- align=CENTER/CENTER
+      FRAME 'Frame 12' [1010,412.5 860x76] layout=VERTICAL gap=10 pad=-,-,-,- align=CENTER/None
+        FRAME 'Frame 1' [1010,412.5 860x43] fill/stroke=#C0DCFF r=10 layout=HORIZONTAL gap=20 pad=5,10,5,10 align=None/CENTER
+          FRAME 'Frame 5' [1015,422.5 364x23] layout=HORIZONTAL gap=15 pad=25,-,25,- align=None/CENTER
+            FRAME 'Component 1' [1041,423.5 24x24]
+            FRAME 'Text' [1040,426.5 15x15] layout=HORIZONTAL gap=- pad=-,-,-,- align=None/None
+              FRAME 'Icon' [1040,426.5 15x15]
+                VECTOR 'Vector' [1041.2,429 12.5x10] fill/stroke=#1E5BB7
+                VECTOR 'Vector' [1041.2,430.9 12.5x3.7] fill/stroke=#1E5BB7
+            TEXT 'meuexemplodeemail@email.com' [1070,422.5 284x23] fill/stroke=#D0D0D0 TEXT='meuexemplodeemail@email.com' font=Space Grotesk/400 18.0px ls=0.0 lh=22.968000411987305 op=0.800000011920929
+        FRAME 'Frame 5' [1010,465.5 860x23] layout=HORIZONTAL gap=10 pad=-,-,-,- align=None/None
+          TEXT 'exemplo → meuexemplodeemail@email.com' [1010,465.5 381x23] fill/stroke=#7C7C7C TEXT='exemplo → meuexemplodeemail@email.com' font=Space Grotesk/400 18.0px ls=0.0 lh=22.968000411987305 op=0.800000011920929
+      FRAME 'Frame 11' [1010,503.5 860x76] layout=VERTICAL gap=10 pad=-,-,-,- align=CENTER/None
+        FRAME 'Frame 2' [1010,503.5 860x43] fill/stroke=#C0DCFF r=10 layout=HORIZONTAL gap=20 pad=5,10,5,10 align=None/CENTER
+          FRAME 'Frame 5' [1015,513.5 221x23] layout=HORIZONTAL gap=15 pad=25,-,25,- align=None/CENTER
+            FRAME 'Component 2' [1042,514.5 24x24]
+            FRAME 'Text' [1040,517.5 15x15] layout=HORIZONTAL gap=- pad=-,-,-,- align=None/None
+              FRAME 'Icon' [1040,517.5 15x15]
+                VECTOR 'Vector' [1041.9,524.4 11.2x6.9] fill/stroke=#1E5BB7
+                VECTOR 'Vector' [1044.4,518.8 6.2x5.6] fill/stroke=#1E5BB7
+            TEXT '***************' [1070,513.5 141x23] fill/stroke=#D0D0D0 TEXT='***************' font=Space Grotesk/400 18.0px ls=0.0 lh=22.968000411987305 op=0.800000011920929
+        FRAME 'Frame 5' [1010,556.5 331x23] layout=HORIZONTAL gap=10 pad=-,-,-,- align=CENTER/CENTER
+          TEXT 'exemplo → meuexemplodesenha123@' [1010,556.5 331x23] fill/stroke=#7C7C7C TEXT='exemplo → meuexemplodesenha123@' font=Space Grotesk/400 18.0px ls=0.0 lh=22.968000411987305 op=0.800000011920929
+      FRAME 'Frame 5' [1010,594.5 860x56] fill/stroke=#1E5BB7 r=10 layout=HORIZONTAL gap=10 pad=5,15,5,15 align=CENTER/CENTER
+        TEXT 'Entrar' [1410,609.5 60x26] fill/stroke=#FAFAFA TEXT='Entrar' font=Space Grotesk/500 20.0px ls=0.0 lh=25.520000457763672
+      TEXT 'Esqueceu a senha ?' [1353.5,665.5 173x23] fill/stroke=#1E5BB7 TEXT='Esqueceu a senha ?' font=Space Grotesk/400 18.0px ls=0.0 lh=22.968000411987305
+    FRAME 'ouEntreCom' [1010,698.5 860x135] layout=VERTICAL gap=10 pad=-,15,-,- align=None/CENTER
+      FRAME 'Frame 6' [1010,713.5 860x23] layout=HORIZONTAL gap=20 pad=-,-,-,- align=None/CENTER
+        RECTANGLE 'Rectangle 5' [1010,723 349x4] fill/stroke=#D3E2F8 r=50
+        TEXT 'Ou entre com:' [1379,713.5 122x23] fill/stroke=#2F74DD TEXT='Ou entre com:' font=Space Grotesk/400 18.0px ls=0.0 lh=22.968000411987305
+        RECTANGLE 'Rectangle 4' [1521,723 349x4] fill/stroke=#D3E2F8 r=50
+      FRAME 'Frame 7' [1010,746.5 860x54] fill/stroke=#F8F8F8,#747775 r=10 layout=HORIZONTAL gap=20 pad=5,15,5,15 align=CENTER/CENTER
+        INSTANCE 'Social Icons' [1315,761.5 24x24]
+          GROUP 'i' [1315,761.5 24x24]
+            VECTOR 'Vector' [1315,761.5 24x24] fill/stroke=#000000
+          GROUP 'Group' [1314.9,761.4 24.4x24.3]
+            VECTOR 'Vector' [1314.9,773.6 9.3x8.5] fill/stroke=RADIAL(#1ABD4D@0.14,#6EC30D@0.25,#8AC502@0.31,#A2C600@0.37,#C8C903@0.45,#EBCB03@0.54,#F7CD07@0.62,#FDCD04@0.70,#FDCE05@0.77,#FFCE0A@0.86)
+            VECTOR 'Vector' [1327,761.4 8.6x6.7] fill/stroke=RADIAL(#FB4E5A@0.41,#FF4540@1.00)
+            VECTOR 'Vector' [1317.9,761.4 9.5x7.5] fill/stroke=RADIAL(#FF4541@0.23,#FF4540@0.31,#FF4640@0.46,#FF473F@0.54,#FF5138@0.70,#FF5B33@0.77,#FF6C29@0.86,#FF8C18@1.00)
+            VECTOR 'Vector' [1326.2,773.7 13x11.9] fill/stroke=RADIAL(#0CBA65@0.13,#0BB86D@0.21,#09B479@0.30,#08AD93@0.40,#0AA6A9@0.48,#0D9CC6@0.57,#1893DD@0.67,#258BF1@0.77,#3086FF@0.86)
+            VECTOR 'Vector' [1327.1,771.1 12.1x5] fill/stroke=#3086FF
+            VECTOR 'Vector' [1314.9,765.3 7.7x8.7] fill/stroke=RADIAL(#FF4E3A@0.37,#FF8A1B@0.46,#FFA312@0.54,#FFB60C@0.62,#FFCD0A@0.77,#FECF0A@0.86,#FECF08@0.92,#FDCD01@1.00)
+            VECTOR 'Vector' [1317.3,762.3 7.2x6.1] fill/stroke=RADIAL(#FF4C3C@0.32,#FF692C@0.60,#FF7825@0.73,#FF8D1B@0.88,#FF9F13@1.00)
+            VECTOR 'Vector' [1318.5,779.6 8.8x6] fill/stroke=RADIAL(#0FBC5F@0.23,#0FBC5F@0.31,#0FBC5E@0.37,#0FBC5D@0.46,#12BC58@0.54,#28BF3C@0.70,#38C02B@0.77,#52C218@0.86,#67C30F@0.92,#86C504@1.00)
+            VECTOR 'Vector' [1325.8,780.4 3x5.3] fill/stroke=LINEAR(#0FBC5C@0.00,#0CBA65@1.00) op=0.5
+        TEXT 'Continuar com o Google' [1359,762 206x23] fill/stroke=#121212 TEXT='Continuar com o Google' font=Google Sans/500 18.0px ls=0.0 lh=22.535999298095703
+      TEXT 'Não tenho uma conta ainda' [1320,810.5 240x23] fill/stroke=#1E5BB7 TEXT='Não tenho uma conta ainda' font=Space Grotesk/400 18.0px ls=0.0 lh=22.968000411987305
+------------------------------------------------------------

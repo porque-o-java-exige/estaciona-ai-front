@@ -7,17 +7,8 @@
     [class.is-fallback-open]="codeCopied()"
     role="status"
     aria-live="polite">
-    <img class="pix-toast-check" src="assets/icons/png/check-circle-icon.png" alt="" aria-hidden="true" />
+    <img class="pix-toast-check" src="assets/icons/svg/check-circle-icon.svg" alt="" aria-hidden="true" />
     <span class="pix-toast-text">Codigo pix copiado com sucesso</span>
-    <button
-      type="button"
-      class="pix-toast-close"
-      popovertarget="pix-copied-toast"
-      popovertargetaction="hide"
-      (click)="hideToast()"
-      aria-label="Fechar notificação">
-      <img src="assets/icons/png/close-circle-icon.png" alt="" aria-hidden="true" />
-    </button>
   </div>
 
   <div class="pix-card">
@@ -27,7 +18,7 @@
     </div>
 
     <p class="pix-card-instruction">
-      copie e cole o codigo para pagar com o seu banco pelo app.
+      copie e cole o codigo para pagar<br />com o seu banco pelo app.
     </p>
 
     <div class="pix-code-box">
@@ -48,11 +39,20 @@
     </div>
   </div>
 
-  <app-button
-    variant="pix-cancel"
-    text="Cancelar pagamento por pix ?"
-    (click)="onOpenCancelModal()">
-  </app-button>
+  <div class="pix-bottom-actions">
+    <app-button
+      variant="pix-cancel"
+      text="Cancelar pagamento por pix ?"
+      (click)="onOpenCancelModal()">
+    </app-button>
+
+    <button
+      type="button"
+      class="pix-simulate-confirm"
+      (click)="paymentConfirmed.emit()">
+      Confirmar pagamento
+    </button>
+  </div>
 
   <dialog
     #cancelDialog
@@ -60,11 +60,13 @@
     class="pix-cancel-dialog"
     aria-labelledby="cancel-pix-title"
     (close)="onDialogClose()">
-    <h3 id="cancel-pix-title" class="pix-dialog-title">
-      Deseja cancelar o pagamento por Pix?
-    </h3>
+    <div class="pix-dialog-header-box">
+      <h3 id="cancel-pix-title" class="pix-dialog-title">
+        Cancelar pagamento por pix ?
+      </h3>
+    </div>
     <p class="pix-dialog-desc">
-      O código gerado perderá a validade e você voltará para a seleção de formas de pagamento.
+      Estamos quase fazendo seu pagamento pelo pix. Se você cancelar, você pode começar de novo e escolher outro metódo de pagamento
     </p>
     <form method="dialog" class="pix-dialog-actions">
       <button
@@ -72,13 +74,13 @@
         value="keep"
         autofocus
         class="pix-dialog-btn pix-dialog-btn-keep">
-        Continuar com Pix
+        Continuar com pix
       </button>
       <button
         type="submit"
         value="confirm-cancel"
         class="pix-dialog-btn pix-dialog-btn-danger">
-        Sim, cancelar Pix
+        Cancelar pagamento
       </button>
     </form>
   </dialog>

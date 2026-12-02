@@ -1,81 +1,102 @@
 <div class="garage-details-content">
-  <div class="garage-details-photo-card">
-    <app-image
-      class="garage-details-photo"
-      [src]="garage().imageUrl"
-      [alt]="garage().name"
-      fetchPriority="high"
-      [width]="'100%'"
-      [height]="'100%'">
-    </app-image>
+  <div class="garage-details-media">
+    <div class="garage-details-photo-card">
+      <app-image
+        class="garage-details-photo"
+        [src]="garage().imageUrl"
+        [alt]="garage().name"
+        fetchPriority="high"
+        [width]="'100%'"
+        [height]="'100%'">
+      </app-image>
 
-    <div class="garage-details-spots-badge">
-      <app-chip variant="parking-spots" [text]="spotsRemainingText()"></app-chip>
+      <div class="garage-details-spots-badge">
+        <app-chip variant="parking-spots" [text]="spotsRemainingText()"></app-chip>
+      </div>
+    </div>
+
+    <div class="garage-details-thumbs" aria-hidden="true">
+      @for (thumb of [1, 2, 3, 4, 5]; track thumb) {
+        <div class="garage-details-thumb">
+          <app-image
+            [src]="garage().imageUrl"
+            [alt]="garage().name"
+            [width]="'100%'"
+            [height]="'100%'">
+          </app-image>
+        </div>
+      }
     </div>
   </div>
 
   <div class="garage-details-info">
-    <div class="garage-details-header">
-      <div class="garage-details-titles">
-        <h1 class="garage-details-title">{{ garage().name }}</h1>
-        <p class="garage-details-address">{{ garage().address }}</p>
-        <p class="garage-details-description">{{ garage().description }}</p>
+    <section class="garage-details-summary-card">
+      <div class="garage-details-header">
+        <div class="garage-details-titles">
+          <h2 class="garage-details-title">{{ garage().name }}</h2>
+          <p class="garage-details-address">{{ garage().address }}</p>
+        </div>
+
+        <div class="garage-details-price" aria-label="Preço por diária">
+          <span class="garage-details-price-amount">R${{ garage().dailyPrice }}</span>
+          <span class="garage-details-price-period">/Dia</span>
+        </div>
       </div>
 
-      <div class="garage-details-price" aria-label="Preço por diária">
-        <span class="garage-details-price-amount">R${{ garage().dailyPrice }}</span>
-        <span class="garage-details-price-period">/Dia</span>
+      <div class="garage-details-metrics">
+        <app-chip
+          variant="rating"
+          [text]="garage().rating.toString()"
+          [subtext]="reviewsSubtext()">
+        </app-chip>
+
+        <app-chip variant="distance" [text]="garage().distance"></app-chip>
       </div>
-    </div>
 
-    <div class="garage-details-metrics">
-      <app-chip
-        variant="rating"
-        [text]="garage().rating.toString()"
-        [subtext]="reviewsSubtext()">
-      </app-chip>
+      <div class="garage-details-features">
+        <h3 class="garage-details-features-title">Características da garagem</h3>
 
-      <app-chip variant="distance" [text]="garage().distance"></app-chip>
-    </div>
-
-    <section class="garage-details-features">
-      <h2 class="garage-details-features-title">Características da garagem</h2>
-
-      <div class="garage-details-features-grid">
-        @for (feature of garage().characteristics; track feature) {
-          <app-chip variant="attribute" [text]="feature"></app-chip>
-        }
+        <div class="garage-details-features-grid">
+          @for (feature of garage().characteristics; track feature) {
+            <app-chip variant="attribute" [text]="feature"></app-chip>
+          }
+        </div>
       </div>
     </section>
 
-    <div class="garage-details-owner-card">
-      <div class="garage-details-owner-profile">
-        <img
-          class="garage-details-owner-avatar"
-          [src]="garage().ownerAvatarUrl"
-          [alt]="garage().ownerName" />
-        <span class="garage-details-owner-name">{{ garage().ownerName }}</span>
+    <section class="garage-details-booking-card">
+      <div class="garage-details-owner-card">
+        <div class="garage-details-owner-profile">
+          <span class="garage-details-owner-avatar" aria-hidden="true">{{ garage().ownerInitials }}</span>
+          <span class="garage-details-owner-name">{{ garage().ownerName }}</span>
+        </div>
+
+        <app-button
+          variant="chat"
+          text="Chat"
+          (click)="openChat.emit()">
+        </app-button>
       </div>
 
-      <app-button
-        variant="chat"
-        text="Chat"
-        (click)="openChat.emit()">
-      </app-button>
-    </div>
+      <div class="garage-details-booking-price-row">
+        <div class="garage-details-cta-price" [attr.aria-label]="'Preço ' + pricePeriod()">
+          <span class="garage-details-cta-amount">R${{ priceAmount() }}</span>
+          <span class="garage-details-cta-period">/{{ pricePeriod() }}</span>
+        </div>
 
-    <div class="garage-details-cta">
-      <div class="garage-details-cta-price" aria-label="Resumo do valor diário">
-        <span class="garage-details-cta-amount">R${{ garage().dailyPrice }}</span>
-        <span class="garage-details-cta-period">/Dia</span>
+        <app-chip variant="parking-spots" [text]="spotsRemainingText()"></app-chip>
       </div>
 
-      <app-button
-        variant="secondary"
-        text="Adicionar a reservas"
-        [fullWidth]="true"
-        (click)="addToBooking.emit()">
-      </app-button>
-    </div>
+      <div class="garage-details-cta">
+        <app-button
+          variant="secondary"
+          text="Adicionar a reservas"
+          [fullWidth]="true"
+          (click)="addToBooking.emit()">
+        </app-button>
+      </div>
+    </section>
+
+    <p class="garage-details-description">{{ garage().description }}</p>
   </div>
 </div>

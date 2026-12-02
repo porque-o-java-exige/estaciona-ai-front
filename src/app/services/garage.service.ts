@@ -420,7 +420,10 @@ export class GarageService {
     return list;
   });
 
-  readonly homeGarages = computed(() => this.filteredGarages().slice(0, 12));
+  readonly homeGarages = computed(() => {
+    const filtered = this.filteredGarages();
+    return filtered.length > 0 ? filtered.slice(0, 12) : this.garages().slice(0, 12);
+  });
 
   setSearchQuery = (query: string): void => {
     this.searchQuery.set(query);

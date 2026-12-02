@@ -1,8 +1,17 @@
 <div class="home-page">
-  <section class="home-greeting">
-    <p class="home-greeting-hello">Olá, {{ firstName() }}!</p>
-    <h1 class="home-greeting-title">Onde vai estacionar hoje ?</h1>
-  </section>
+  <header class="home-header">
+    <div class="home-greeting">
+      <p class="home-greeting-hello">Olá {{ firstName() }}!</p>
+      <h1 class="home-greeting-title">Onde vai estacionar hoje ?</h1>
+    </div>
+
+    <button
+      type="button"
+      class="home-tool-button home-mobile-notif"
+      aria-label="Notificações">
+      <img src="assets/icons/svg/notification-icon.svg" alt="" aria-hidden="true" />
+    </button>
+  </header>
 
   <div class="home-mobile-tools">
     <app-input
@@ -13,43 +22,23 @@
       [ngModel]="searchQuery()"
       (ngModelChange)="onSearch($event)">
     </app-input>
-    <button type="button" class="home-tool-button" aria-label="Notificações">
-      <img src="assets/icons/svg/notification-icon.svg" alt="" aria-hidden="true" />
-    </button>
     <a routerLink="/list" class="home-tool-button" aria-label="Filtrar garagens">
       <img src="assets/icons/svg/filter-icon.svg" alt="" aria-hidden="true" />
     </a>
   </div>
 
-  <app-garage-map></app-garage-map>
+  <div class="home-desktop">
+    <app-garage-map class="home-map-host"></app-garage-map>
 
-  <section class="home-nearby-section">
-    <div class="home-nearby-header">
-      <h2 class="home-nearby-title">
-        Vagas mais próximas de acordo com seu endereço
-      </h2>
-      <a routerLink="/list" class="home-nearby-view-all">
-        Ver catálogo completo
-        <img src="assets/icons/png/chevron-left-icon.png" alt="" aria-hidden="true" />
-      </a>
-    </div>
-
-    @if (garages().length > 0) {
+    <aside class="home-nearby" aria-label="Vagas mais próximas">
+      <h2 class="home-nearby-title">Vagas mais próximas de acordo com seu endereço</h2>
       <div class="home-nearby-grid">
-        @for (garage of garages(); track garage.id) {
-          <app-garage-card
-            [garage]="garage"
-            [selected]="selectedGarageId() === garage.id"
-            (cardClick)="onSelectGarage($event)">
-          </app-garage-card>
+        @for (garage of nearbyGarages(); track garage.id) {
+          <app-garage-card [garage]="garage"></app-garage-card>
         }
       </div>
-    } @else {
-      <div class="home-empty-state">
-        <p>Nenhuma vaga encontrada para a busca atual.</p>
-      </div>
-    }
-  </section>
+    </aside>
+  </div>
 
   <app-footer></app-footer>
 </div>

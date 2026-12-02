@@ -1,60 +1,75 @@
 @use '../../../styles/variables' as *;
 
+:host {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
 .garage-details-page {
   position: relative;
   display: flex;
   flex-direction: column;
   gap: 20px;
-  padding: 25px;
-  max-width: 1500px;
-  margin: 0 auto;
   width: 100%;
+  min-width: 0;
+  min-height: calc(100dvh - 92px);
+  background-color: #FAFAFA;
+  padding-bottom: 20px;
 
   @media (max-width: $bp-mobile) {
-    padding: 16px 16px 96px;
+    min-height: 100dvh;
     gap: 16px;
+    padding-bottom: 96px;
   }
 }
 
-.garage-details-back-row {
+.garage-details-back-banner {
   display: flex;
   align-items: center;
+  gap: 16px;
+  width: 100%;
+  min-height: 0;
+  padding: 10px 20px;
+  border-bottom: 1px solid #C0DCFF;
+  background-color: transparent;
+
+  @media (max-width: $bp-mobile) {
+    min-height: 0;
+    padding: 12px 16px;
+  }
+}
+
+.garage-details-page-title {
+  margin: 0;
+  font: $fw-bold 24px/1.27 $font-heading;
+  color: $clr-black-1000;
+
+  @media (max-width: $bp-mobile) {
+    display: none;
+  }
 }
 
 .garage-details-back-link {
   display: inline-flex;
+  flex-shrink: 0;
   text-decoration: none;
 }
 
+.garage-details-page > app-garage-details {
+  flex: 1;
+  min-width: 0;
+  padding: 0 20px;
+
+  @media (max-width: $bp-mobile) {
+    padding: 0 16px;
+  }
+}
+
 @media (max-width: $bp-mobile) {
-  .garage-details-page {
-    gap: 12px;
-    padding: 14px 20px 24px;
-  }
-
-  .garage-details-back-row {
-    position: absolute;
-    top: 24px;
-    left: 24px;
-    z-index: 5;
-  }
-
-  .garage-details-back-link {
-    align-items: center;
-    justify-content: center;
-    width: 40px;
-    height: 40px;
-    border: 1px solid $border-brand-light;
-    border-radius: 50%;
-    background: $surface-page;
-  }
-
-  .garage-details-back-link app-button {
-    width: 20px;
-    height: 20px;
-  }
-
-  .garage-details-page app-footer {
-    display: none;
+  .garage-details-back-banner {
+    position: sticky;
+    top: 0;
+    z-index: 50;
   }
 }

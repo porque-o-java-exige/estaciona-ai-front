@@ -10,7 +10,7 @@
   .app-logo-text {
     font-family: $font-logo;
     font-weight: 400;
-    color: #ffffff;
+    color: $text-strong;
     line-height: 1;
     white-space: nowrap;
   }
@@ -25,8 +25,8 @@
 
     .app-logo-text {
       font-size: 24px;
-      -webkit-text-stroke: 1px #000000;
-      text-shadow: 0px 1px 0px #000000;
+      -webkit-text-stroke: 1px $text-strong;
+      text-shadow: 0px 1px 0px $text-strong;
     }
   }
 
@@ -40,8 +40,8 @@
 
     .app-logo-text {
       font-size: 39.46px;
-      -webkit-text-stroke: 1.64px #000000;
-      text-shadow: 0px 1.64px 0px #000000;
+      -webkit-text-stroke: 1.64px $text-strong;
+      text-shadow: 0px 1.64px 0px $text-strong;
     }
   }
 
@@ -55,8 +55,8 @@
 
     .app-logo-text {
       font-size: 53.1px;
-      -webkit-text-stroke: 2.21px #000000;
-      text-shadow: 0px 2.21px 0px #000000;
+      -webkit-text-stroke: 2.21px $text-strong;
+      text-shadow: 0px 2.21px 0px $text-strong;
     }
 
     @media (max-width: 768px) {
@@ -69,8 +69,8 @@
 
       .app-logo-text {
         font-size: 39.46px;
-        -webkit-text-stroke: 1.64px #000000;
-        text-shadow: 0px 1.64px 0px #000000;
+        -webkit-text-stroke: 1.64px $text-strong;
+        text-shadow: 0px 1.64px 0px $text-strong;
       }
     }
   }

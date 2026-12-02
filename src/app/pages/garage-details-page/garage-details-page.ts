@@ -33,6 +33,16 @@ export class GarageDetailsPage implements OnInit {
 
   reviewsSubtext = computed(() => `(${this.garage().reviewsCount})`);
 
+  priceAmount = computed(() =>
+    this.bookingService.billingMode() === 'hour'
+      ? this.garage().hourlyPrice
+      : this.garage().dailyPrice,
+  );
+
+  pricePeriod = computed(() =>
+    this.bookingService.billingMode() === 'hour' ? 'Hora' : 'Dia',
+  );
+
   ngOnInit(): void {
     this.viewportScroller.scrollToPosition([0, 0]);
     this.route.queryParamMap.subscribe((params) => {

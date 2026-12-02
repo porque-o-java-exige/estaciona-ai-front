@@ -1,20 +1,33 @@
 @use '../../../styles/variables' as *;
 
 :host {
-  display: block;
+  display: flex;
+  flex: 1 1 auto;
   width: 100%;
   min-width: 0;
+  height: calc(100dvh - 90px);
+  max-height: calc(100dvh - 90px);
+  overflow: hidden;
 }
 
 .chat-layout {
   display: flex;
+  flex: 1 1 auto;
   width: 100%;
-  height: calc(100dvh - 92px);
+  height: 100%;
+  min-height: 0;
   overflow: hidden;
-  background: $surface-card;
+  background: $surface-page;
 }
 
 @media (max-width: $bp-mobile) {
+  :host {
+    display: block;
+    height: auto;
+    max-height: none;
+    overflow: visible;
+  }
+
   .chat-layout {
     height: auto;
     min-height: 100dvh;
@@ -25,6 +38,7 @@
   .chat-layout.thread-open {
     height: 100dvh;
     padding: 0;
+    overflow: hidden;
     background: $surface-elevated;
   }
 }
