@@ -7,16 +7,17 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { FormsModule } from '@angular/forms';
+import { FormsModule, ReactiveFormsModule, FormControl, FormGroup, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import {
   UserGarage,
-  UserVehicle,
   UserVehicleType,
   VehicleVerificationStatus,
 } from '../../../interfaces/user.interface';
+import { VehicleItem, VehicleRequest } from '../../../interfaces/vehicle.interface';
 import { AuthService } from '../../../services/auth.service';
 import { FeedbackService } from '../../../services/feedback.service';
+import { VehicleService } from '../../../services/vehicle.service';
 
 export type ProfileTab = 'geral' | 'veiculos' | 'garagens' | 'config';
 
@@ -27,10 +28,12 @@ const VEHICLE_ICONS: Record<UserVehicleType, string> = {
   van: 'assets/icons/png/van-icon.png',
 };
 
+const VEHICLE_PLATE_PATTERN = '^[A-Z]{3}[0-9][0-9A-Z][0-9]{2}$';
+
 @Component({
   selector: 'app-profile-tabs-content',
   standalone: true,
-  imports: [FormsModule],
+  imports: [FormsModule, ReactiveFormsModule],
   templateUrl: './profile-tabs-content.html',
   styleUrl: './profile-tabs-content.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -39,6 +42,7 @@ export class ProfileTabsContent {
   private readonly router = inject(Router);
   readonly authService = inject(AuthService);
   private readonly feedback = inject(FeedbackService);
+  readonly vehicleService = inject(VehicleService);
 
   openEditProfile = output<void>();
 
@@ -50,14 +54,32 @@ export class ProfileTabsContent {
   selectedGarage = signal<UserGarage | null>(null);
 
   editingVehicleId = signal<string | null>(null);
-  newVehicleBrand = signal<string>('');
-  newVehicleYear = signal<number>(new Date().getFullYear());
-  newVehicleColor = signal<string>('');
-  newVehiclePlate = signal<string>('');
-  newVehicleType = signal<UserVehicleType>('small-car');
-  newVehiclePrimary = signal<boolean>(false);
   vehicleFormError = signal<string | null>(null);
   currentYear = new Date().getFullYear();
+  readonly vehicleForm = new FormGroup({
+    brand: new FormControl('', {
+      nonNullable: true,
+      validators: [Validators.required, Validators.maxLength(50)],
+    }),
+    model: new FormControl('', {
+      nonNullable: true,
+      validators: [Validators.required, Validators.maxLength(100)],
+    }),
+    year: new FormControl(this.currentYear, {
+      nonNullable: true,
+      validators: [Validators.required, Validators.min(1900), Validators.pattern(/^\d+$/)],
+    }),
+    color: new FormControl('', {
+      nonNullable: true,
+      validators: [Validators.required, Validators.maxLength(50)],
+    }),
+    licensePlate: new FormControl('', {
+      nonNullable: true,
+      validators: [Validators.required, Validators.pattern(VEHICLE_PLATE_PATTERN)],
+    }),
+    vehicleType: new FormControl<UserVehicleType>('small-car', { nonNullable: true }),
+    isPrimary: new FormControl(false, { nonNullable: true }),
+  });
 
   newGarageName = signal<string>('');
   newGarageAddress = signal<string>('');
@@ -66,6 +88,10 @@ export class ProfileTabsContent {
   garageImageError = signal<string | null>(null);
   garageFormError = signal<string | null>(null);
   garageCarouselIndexes = signal<Record<string, number>>({});
+
+  constructor() {
+    this.vehicleService.loadVehicles();
+  }
 
   selectTab = (tab: ProfileTab): void => {
     this.activeTab.set(tab);
@@ -108,12 +134,16 @@ export class ProfileTabsContent {
 
   openAddVehicleModal = (): void => {
     this.editingVehicleId.set(null);
-    this.newVehicleBrand.set('');
-    this.newVehicleYear.set(this.currentYear);
-    this.newVehicleColor.set('');
-    this.newVehiclePlate.set('');
-    this.newVehicleType.set('small-car');
-    this.newVehiclePrimary.set(false);
+    this.vehicleService.setEditingVehicle(null);
+    this.vehicleForm.reset({
+      brand: '',
+      model: '',
+      year: this.currentYear,
+      color: '',
+      licensePlate: '',
+      vehicleType: 'small-car',
+      isPrimary: false,
+    });
     this.vehicleFormError.set(null);
     const dialog = this.vehicleDialogRef()?.nativeElement;
     if (dialog && !dialog.open) {
@@ -121,14 +151,18 @@ export class ProfileTabsContent {
     }
   };
 
-  openEditVehicleModal = (vehicle: UserVehicle): void => {
+  openEditVehicleModal = (vehicle: VehicleItem): void => {
     this.editingVehicleId.set(vehicle.id);
-    this.newVehicleBrand.set(vehicle.brand);
-    this.newVehicleYear.set(vehicle.year);
-    this.newVehicleColor.set(vehicle.color);
-    this.newVehiclePlate.set(vehicle.licensePlate);
-    this.newVehicleType.set(vehicle.vehicleType);
-    this.newVehiclePrimary.set(vehicle.isPrimary);
+    this.vehicleService.setEditingVehicle(vehicle);
+    this.vehicleForm.reset({
+      brand: vehicle.brand ?? '',
+      model: vehicle.model ?? '',
+      year: vehicle.year ?? this.currentYear,
+      color: vehicle.color ?? '',
+      licensePlate: vehicle.licensePlate ?? '',
+      vehicleType: vehicle.vehicleType,
+      isPrimary: vehicle.isPrimary,
+    });
     this.vehicleFormError.set(null);
     const dialog = this.vehicleDialogRef()?.nativeElement;
     if (dialog && !dialog.open) {
@@ -141,56 +175,86 @@ export class ProfileTabsContent {
     if (dialog?.open) {
       dialog.close();
     }
+    this.editingVehicleId.set(null);
+    this.vehicleService.setEditingVehicle(null);
   };
 
-  onVehiclePlateChange = (value: string): void => {
-    this.newVehiclePlate.set(value.replace(/[^a-zA-Z0-9]/g, '').toUpperCase().slice(0, 7));
+  normalizeVehiclePlate = (): void => {
+    const control = this.vehicleForm.controls.licensePlate;
+    const normalized = control.value.replace(/-/g, '').toUpperCase();
+    if (control.value !== normalized) {
+      control.setValue(normalized);
+    }
   };
 
   submitNewVehicle = (): void => {
     this.vehicleFormError.set(null);
-    const brand = this.newVehicleBrand().trim();
-    const year = Number(this.newVehicleYear());
-    const color = this.newVehicleColor().trim();
-    const plate = this.newVehiclePlate().replace(/[^a-zA-Z0-9]/g, '').toUpperCase();
-    if (!brand || !Number.isInteger(year) || year < 1900 || year > this.currentYear + 1 || !color || !plate) {
-      this.vehicleFormError.set('Preencha a marca, o ano, a cor e a placa do veículo.');
+    this.normalizeVehiclePlate();
+    const formValue = this.vehicleForm.getRawValue();
+    if (
+      this.vehicleForm.invalid ||
+      !formValue.brand.trim() ||
+      !formValue.model.trim() ||
+      !formValue.color.trim() ||
+      !Number.isInteger(formValue.year)
+    ) {
+      this.vehicleForm.markAllAsTouched();
+      this.vehicleFormError.set(this.getVehicleFormError());
       return;
     }
-    if (!/^[A-Z]{3}(?:[0-9]{4}|[0-9][A-Z][0-9]{2})$/.test(plate)) {
-      this.vehicleFormError.set('Informe uma placa válida: ABC1234 ou ABC1D23.');
-      return;
-    }
+
     const editingVehicleId = this.editingVehicleId();
-    const currentVehicle = this.authService.vehicles().find(
-      (vehicle) => vehicle.id === editingVehicleId,
-    );
-    const currentPrefix = currentVehicle
-      ? `${currentVehicle.year} ${currentVehicle.brand}`
-      : '';
-    const modelSuffix =
-      currentVehicle &&
-      currentVehicle.model.toLowerCase().startsWith(currentPrefix.toLowerCase())
-        ? currentVehicle.model.slice(currentPrefix.length).trim()
-        : '';
-    const payload = {
-      model: [year, brand, modelSuffix].filter(Boolean).join(' '),
-      brand,
-      year,
-      color,
-      licensePlate: plate,
-      vehicleType: this.newVehicleType(),
-      isPrimary: this.newVehiclePrimary(),
+    const request: VehicleRequest = {
+      brand: formValue.brand.trim(),
+      model: formValue.model.trim(),
+      year: formValue.year,
+      color: formValue.color.trim(),
+      licensePlate: formValue.licensePlate,
     };
-    if (editingVehicleId) {
-      this.authService.updateVehicle(editingVehicleId, payload);
-    } else {
-      this.authService.addVehicle(payload);
+    const metadata = {
+      vehicleType: formValue.vehicleType,
+      isPrimary: formValue.isPrimary,
+    };
+    const operation = editingVehicleId
+      ? this.vehicleService.updateVehicle(editingVehicleId, request, metadata)
+      : this.vehicleService.createVehicle(request, metadata);
+    operation.subscribe({
+      next: () => {
+        this.closeAddVehicleModal();
+        this.feedback.showSuccess(
+          editingVehicleId ? 'Veículo atualizado com sucesso.' : 'Veículo cadastrado com sucesso.',
+        );
+      },
+      error: () => this.vehicleFormError.set(this.vehicleService.errorMessage()),
+    });
+  };
+
+  deleteVehicle = (vehicleId: string, event: Event): void => {
+    event.stopPropagation();
+    this.vehicleService.deleteVehicle(vehicleId).subscribe({
+      next: () => this.feedback.showSuccess('Veículo excluído com sucesso.'),
+      error: () => this.vehicleFormError.set(this.vehicleService.errorMessage()),
+    });
+  };
+
+  private getVehicleFormError(): string {
+    const controls = this.vehicleForm.controls;
+    if (controls.licensePlate.hasError('pattern')) {
+      return 'Informe uma placa válida: ABC1234 ou ABC1D23.';
     }
-    this.closeAddVehicleModal();
-    this.feedback.showSuccess(
-      editingVehicleId ? 'Veículo atualizado com sucesso.' : 'Veículo cadastrado com sucesso.',
-    );
+    if (controls.year.hasError('min')) {
+      return 'O ano do veículo deve ser igual ou superior a 1900.';
+    }
+    if (controls.brand.hasError('maxlength')) {
+      return 'A marca deve ter no máximo 50 caracteres.';
+    }
+    if (controls.model.hasError('maxlength')) {
+      return 'O modelo deve ter no máximo 100 caracteres.';
+    }
+    if (controls.color.hasError('maxlength')) {
+      return 'A cor deve ter no máximo 50 caracteres.';
+    }
+    return 'Preencha todos os campos obrigatórios do veículo.';
   };
 
   vehicleTypeLabel = (type: UserVehicleType): string => {

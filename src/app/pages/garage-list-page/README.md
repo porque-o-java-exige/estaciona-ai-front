@@ -11,6 +11,8 @@ Apresenta o catálogo filtrado de garagens, contagem de resultados, filtros e es
 
 Usa `app-filter-tabs`, `app-garage-card`, `app-button` e `app-footer`. Dados e estado de busca/seleção vêm de `GarageService`.
 
+Ao abrir diretamente a rota, também inicia a busca de garagens próximas; o serviço evita chamadas duplicadas quando a tela inicial já carregou os dados.
+
 ## Interações
 
 - Alterar uma opção chama `setActiveFilter`.

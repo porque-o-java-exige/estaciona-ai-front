@@ -15,7 +15,7 @@ describe('PaymentGarageCard', () => {
     spotCode: 'A1',
     status: 'Ativo',
     paymentStatus: 'Pago',
-    totalAmount: 16,
+    totalAmount: 37.5,
     distanceMeters: '200 m',
     billingLabel: '2 horas',
     imageUrl: 'assets/images/png/garage-tesla.png',
@@ -40,5 +40,9 @@ describe('PaymentGarageCard', () => {
     fixture.nativeElement.querySelector('article').click();
 
     expect(selectedId).toBe(booking.id);
+  });
+
+  it('shows the booking total instead of a fixed price', () => {
+    expect(fixture.nativeElement.textContent).toContain('R$37,50');
   });
 });

@@ -1,4 +1,4 @@
-import { Component, computed, inject } from '@angular/core';
+import { Component, computed, inject, OnInit } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { Input } from '../../components/atoms/input/input';
@@ -16,13 +16,17 @@ import { GarageItem } from '../../interfaces/garage.interface';
   templateUrl: './home-page.html',
   styleUrl: './home-page.scss',
 })
-export class HomePage {
+export class HomePage implements OnInit {
   private readonly authService = inject(AuthService);
   private readonly garageService = inject(GarageService);
 
   user = this.authService.currentUser;
   searchQuery = this.garageService.searchQuery;
   nearbyGarages = this.garageService.homeGarages;
+  garages = this.nearbyGarages;
+  loadingGarages = this.garageService.loading;
+  garagesErrorMessage = this.garageService.errorMessage;
+  usingMockGarages = this.garageService.usingMockGarages;
 
   firstName = computed(() => {
     const fullName = this.user().name.trim();
@@ -37,4 +41,8 @@ export class HomePage {
     const count = garage.remainingSpots;
     return `${count} ${count === 1 ? 'vaga' : 'vagas'}`;
   };
+
+  ngOnInit(): void {
+    this.garageService.loadNearbyGarages();
+  }
 }

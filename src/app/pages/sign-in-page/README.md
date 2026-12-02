@@ -5,17 +5,19 @@
 
 ## Responsabilidade
 
-Reúne autenticação por e-mail e senha, alternativa Google e navegação para cadastro.
+Autentica por e-mail e senha usando o endpoint `POST /auth/login`.
+A URL base padrão da API é `https://estaciona-ai-app-dweefuc2eqckdwfn.brazilsouth-01.azurewebsites.net`, conforme o OpenAPI.
 
 ## Composição
 
-Usa `app-logo`, `app-input`, `app-button`, `FormsModule` e `RouterLink`.
+Usa `app-logo`, `app-input`, `app-button`, `ReactiveFormsModule` e `RouterLink`.
 
 ## Interações
 
-- O formulário chama `handleSubmit`.
-- A ação Google chama `handleGoogleSignIn`.
-- O campo de senha e e-mail usa os estados de validação fornecidos pela tela.
+- O formulário tipado valida e-mail e senha antes de chamar `AuthService.login`.
+- Em sucesso, o token e os dados básicos do usuário são persistidos por sete dias e a página navega para `/home`.
+- A opção visual do Google inicia uma sessão local de demonstração persistida no `localStorage`; ela não realiza OAuth.
+- Erros HTTP 401 e 400 são apresentados no formulário; erros de rede/servidor recebem mensagem amigável.
 - Link de cadastro navega para `/sign-up`.
 
 ## Testes

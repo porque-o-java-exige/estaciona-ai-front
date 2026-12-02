@@ -1,5 +1,16 @@
-import { computed, Injectable, signal } from '@angular/core';
-import { GarageItem } from '../interfaces';
+import { computed, inject, Injectable, signal } from '@angular/core';
+import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http';
+import { forkJoin } from 'rxjs';
+import {
+  GarageItem,
+  GarageNearbyResponse,
+  GarageRatingSummary,
+  GarageResponse,
+  GarageReviewResponse,
+  PageGarageNearbyResponse,
+  PageGarageReviewResponse,
+} from '../interfaces';
+import { API_BASE_URL } from './api-base-url';
 
 const INITIAL_GARAGES: GarageItem[] = [
   {
@@ -380,10 +391,26 @@ const INITIAL_GARAGES: GarageItem[] = [
   providedIn: 'root',
 })
 export class GarageService {
-  readonly garages = signal<GarageItem[]>(INITIAL_GARAGES);
+  private readonly http = inject(HttpClient);
+  private readonly apiBaseUrl = inject(API_BASE_URL).replace(/\/+$/, '');
+
+  readonly garages = signal<GarageItem[]>([]);
   readonly searchQuery = signal<string>('');
   readonly activeFilter = signal<string>('Todas');
   readonly selectedGarageId = signal<string | null>(null);
+  readonly selectedGarage = signal<GarageItem | null>(null);
+  readonly garageDetails = signal<GarageResponse | null>(null);
+  readonly nearbyPage = signal<PageGarageNearbyResponse | null>(null);
+  readonly ratingSummary = signal<GarageRatingSummary | null>(null);
+  readonly reviewsPage = signal<PageGarageReviewResponse | null>(null);
+  readonly reviews = signal<GarageReviewResponse[]>([]);
+  readonly loading = signal(false);
+  readonly detailLoading = signal(false);
+  readonly errorMessage = signal<string | null>(null);
+  readonly detailErrorMessage = signal<string | null>(null);
+  readonly usingMockGarages = signal(false);
+
+  private hasLoadedGarageList = false;
 
   readonly filterOptions = [
     'Todas',
@@ -435,12 +462,262 @@ export class GarageService {
 
   selectGarage = (id: string): void => {
     this.selectedGarageId.set(id);
+    this.selectedGarage.set(
+      this.garages().find((garage) => garage.id === id) ?? null,
+    );
   };
 
   getGarageById = (id?: string | null): GarageItem => {
     const targetId = id || this.selectedGarageId();
     return (
-      this.garages().find((garage) => garage.id === targetId) ?? this.garages()[0]
+      this.garages().find((garage) => garage.id === targetId) ??
+      INITIAL_GARAGES.find((garage) => garage.id === targetId) ??
+      this.garages()[0] ??
+      INITIAL_GARAGES[0]
     );
   };
+
+  findGarageById = (id: string): GarageItem | null =>
+    this.garages().find((garage) => garage.id === id) ?? null;
+
+  loadNearbyGarages = (): void => {
+    if (this.loading() || this.hasLoadedGarageList) {
+      return;
+    }
+
+    this.loading.set(true);
+    this.errorMessage.set(null);
+
+    if (typeof navigator === 'undefined' || !navigator.geolocation) {
+      this.loadAllGarages();
+      return;
+    }
+
+    navigator.geolocation.getCurrentPosition(
+      ({ coords }) => this.fetchNearbyGarages(coords.latitude, coords.longitude),
+      () => this.loadAllGarages(),
+      { enableHighAccuracy: false, timeout: 10000, maximumAge: 300000 },
+    );
+  };
+
+  loadGarageDetails = (garageId: string): void => {
+    this.selectGarage(garageId);
+    this.detailLoading.set(true);
+    this.detailErrorMessage.set(null);
+    this.garageDetails.set(null);
+    this.ratingSummary.set(null);
+    this.reviewsPage.set(null);
+    this.reviews.set([]);
+
+    const mockGarage = INITIAL_GARAGES.find((garage) => garage.id === garageId);
+    if (mockGarage) {
+      this.useMockGarageDetails(mockGarage);
+      return;
+    }
+
+    const pageable = new HttpParams()
+      .set('page', '0')
+      .set('size', '10')
+      .append('sort', 'createdAt,desc');
+
+    forkJoin({
+      garage: this.http.get<GarageResponse>(
+        `${this.apiBaseUrl}/garages/${encodeURIComponent(garageId)}`,
+      ),
+      rating: this.http.get<GarageRatingSummary>(
+        `${this.apiBaseUrl}/garages/${encodeURIComponent(garageId)}/rating`,
+      ),
+      reviews: this.http.get<PageGarageReviewResponse>(
+        `${this.apiBaseUrl}/garages/${encodeURIComponent(garageId)}/reviews`,
+        { params: pageable },
+      ),
+    }).subscribe({
+      next: ({ garage, rating, reviews }) => {
+        const fallback = this.garages().find((item) => item.id === garageId)
+          ?? INITIAL_GARAGES[0];
+        const garageItem = this.mapGarage(garage, fallback, rating);
+
+        this.garageDetails.set(garage);
+        this.ratingSummary.set(rating);
+        this.reviewsPage.set(reviews);
+        this.reviews.set(reviews.content ?? []);
+        this.selectedGarage.set(garageItem);
+        this.garages.update((items) => {
+          const index = items.findIndex((item) => item.id === garageId);
+          if (index < 0) {
+            return [garageItem, ...items];
+          }
+
+          return items.map((item) => item.id === garageId ? garageItem : item);
+        });
+        this.detailLoading.set(false);
+      },
+      error: (error: unknown) => {
+        this.detailErrorMessage.set(this.getGarageErrorMessage(error));
+        this.detailLoading.set(false);
+      },
+    });
+  };
+
+  private loadAllGarages(): void {
+    this.http.get<GarageResponse[]>(`${this.apiBaseUrl}/garages`).subscribe({
+      next: (responses) => {
+        if (responses.length === 0) {
+          this.useMockGarageList();
+        } else {
+          this.garages.set(
+            responses.map((garage, index) =>
+              this.mapGarage(garage, this.legacyGarageAt(index)),
+            ),
+          );
+          this.usingMockGarages.set(false);
+        }
+        this.nearbyPage.set(null);
+        this.hasLoadedGarageList = true;
+        this.loading.set(false);
+      },
+      error: (error: unknown) => this.handleListError(error),
+    });
+  }
+
+  private fetchNearbyGarages(lat: number, lng: number): void {
+    const params = new HttpParams()
+      .set('lat', String(lat))
+      .set('lng', String(lng))
+      .set('radius', '10')
+      .set('page', '0')
+      .set('size', '50')
+      .set('sort', 'distanceInKm,asc');
+
+    this.http
+      .get<PageGarageNearbyResponse>(`${this.apiBaseUrl}/garages/nearby`, { params })
+      .subscribe({
+        next: (page) => {
+          this.nearbyPage.set(page);
+          const nearbyGarages = page.content ?? [];
+          if (nearbyGarages.length === 0) {
+            this.useMockGarageList();
+          } else {
+            this.garages.set(
+              nearbyGarages.map((garage, index) =>
+                this.mapGarage(garage, this.legacyGarageAt(index)),
+              ),
+            );
+            this.usingMockGarages.set(false);
+          }
+          this.hasLoadedGarageList = true;
+          this.loading.set(false);
+        },
+        error: (error: unknown) => this.handleListError(error),
+      });
+  }
+
+  private mapGarage(
+    response: GarageResponse | GarageNearbyResponse,
+    fallback: GarageItem,
+    rating?: GarageRatingSummary,
+  ): GarageItem {
+    const id = 'garageId' in response ? response.garageId : response.id;
+    const distance = 'distanceInKm' in response ? response.distanceInKm : undefined;
+    const pricePerHour = response.pricePerHour;
+    const pricePerDay = response.pricePerDay;
+    const features = 'features' in response ? response.features : undefined;
+    const images = 'images' in response ? response.images : undefined;
+
+    return {
+      ...fallback,
+      id,
+      name: response.name ?? fallback.name,
+      address: response.address ?? fallback.address,
+      description: response.description ?? fallback.description,
+      hourlyPrice:
+        pricePerHour ??
+        ('price' in response ? response.price : undefined) ??
+        fallback.hourlyPrice,
+      dailyPrice: pricePerDay ?? fallback.dailyPrice,
+      rating: rating?.averageRating ?? fallback.rating,
+      reviewsCount: rating?.totalReviews ?? fallback.reviewsCount,
+      distance: distance === undefined ? fallback.distance : `${distance} km`,
+      imageUrl: response.coverImageUrl ?? images?.[0] ?? fallback.imageUrl,
+      characteristics: features ?? fallback.characteristics,
+    };
+  }
+
+  private legacyGarageAt(index: number): GarageItem {
+    return (
+      this.garages()[index] ??
+      INITIAL_GARAGES[index % INITIAL_GARAGES.length]
+    );
+  }
+
+  private handleListError(error: unknown): void {
+    this.errorMessage.set(this.getGarageErrorMessage(error));
+    this.useMockGarageList();
+    this.loading.set(false);
+    this.hasLoadedGarageList = false;
+  }
+
+  private useMockGarageList(): void {
+    this.garages.set(INITIAL_GARAGES);
+    this.usingMockGarages.set(true);
+  }
+
+  private useMockGarageDetails(garage: GarageItem): void {
+    const details: GarageResponse = {
+      garageId: garage.id,
+      name: garage.name,
+      address: garage.address,
+      description: garage.description,
+      features: garage.characteristics,
+      pricePerHour: garage.hourlyPrice,
+      pricePerDay: garage.dailyPrice,
+      available: garage.availabilityLevel !== 'low',
+      coverImageUrl: garage.imageUrl,
+      images: [garage.imageUrl],
+    };
+    const rating: GarageRatingSummary = {
+      garageId: garage.id,
+      averageRating: garage.rating,
+      totalReviews: garage.reviewsCount,
+    };
+
+    this.garageDetails.set(details);
+    this.ratingSummary.set(rating);
+    this.reviewsPage.set({
+      totalElements: 0,
+      totalPages: 0,
+      size: 10,
+      content: [],
+      number: 0,
+      first: true,
+      last: true,
+      numberOfElements: 0,
+      empty: true,
+    });
+    this.reviews.set([]);
+    this.selectedGarage.set(garage);
+    this.garages.update((garages) =>
+      garages.some((item) => item.id === garage.id)
+        ? garages
+        : [garage, ...garages],
+    );
+    this.usingMockGarages.set(true);
+    this.detailLoading.set(false);
+  }
+
+  private getGarageErrorMessage(error: unknown): string {
+    if (error instanceof HttpErrorResponse) {
+      switch (error.status) {
+        case 404:
+          return 'Garagem não encontrada';
+        case 400:
+          return 'Parâmetros de busca inválidos';
+        case 0:
+        case 500:
+          return 'Erro ao carregar garagens. Tente novamente.';
+      }
+    }
+
+    return 'Erro ao carregar garagens. Tente novamente.';
+  }
 }

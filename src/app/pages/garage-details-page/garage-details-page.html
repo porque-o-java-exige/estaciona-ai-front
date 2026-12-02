@@ -8,13 +8,30 @@
 
   <app-garage-details
     [garage]="garage()"
+    [billingMode]="billingMode()"
     [spotsRemainingText]="spotsRemainingText()"
     [reviewsSubtext]="reviewsSubtext()"
     [priceAmount]="priceAmount()"
     [pricePeriod]="pricePeriod()"
     (openChat)="onOpenChat()"
-    (addToBooking)="onAddToBooking()">
+    (addToBooking)="onAddToBooking()"
+    (billingModeChange)="onSetBillingMode($event)">
   </app-garage-details>
 
   <app-footer></app-footer>
+
+  @if (showBookingConfirmation()) {
+    <app-booking-confirmation-modal
+      [garage]="garage()"
+      [billingMode]="billingMode()"
+      [vehicles]="vehicles()"
+      [vehiclesLoading]="vehiclesLoading()"
+      [vehiclesErrorMessage]="vehiclesErrorMessage()"
+      [usingMockVehicles]="usingMockVehicles()"
+      [submitting]="isSubmittingBooking()"
+      [errorMessage]="bookingConfirmationError()"
+      (close)="onCloseBookingConfirmation()"
+      (confirmed)="onConfirmBooking($event)">
+    </app-booking-confirmation-modal>
+  }
 </div>

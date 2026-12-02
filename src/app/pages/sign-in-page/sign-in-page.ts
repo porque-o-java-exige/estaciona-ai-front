@@ -1,16 +1,22 @@
 import { Component, inject, signal } from '@angular/core';
-import { FormsModule } from '@angular/forms';
+import {
+  FormControl,
+  FormGroup,
+  ReactiveFormsModule,
+  Validators,
+} from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { Button } from '../../components/atoms/button/button';
 import { Input } from '../../components/atoms/input/input';
 import { Logo } from '../../components/atoms/logo/logo';
 import { AuthService } from '../../services/auth.service';
+import { getAuthErrorMessage } from '../../services/auth-error-message';
 import { FeedbackService } from '../../services/feedback.service';
 
 @Component({
   selector: 'app-sign-in-page',
   standalone: true,
-  imports: [FormsModule, RouterLink, Logo, Input, Button],
+  imports: [ReactiveFormsModule, RouterLink, Logo, Input, Button],
   templateUrl: './sign-in-page.html',
   styleUrl: './sign-in-page.scss',
 })
@@ -19,34 +25,58 @@ export class SignInPage {
   private readonly router = inject(Router);
   private readonly feedback = inject(FeedbackService);
 
-  email = signal('');
-  password = signal('');
-  formError = signal('');
+  readonly isSubmitting = signal(false);
+  readonly formError = signal('');
+  readonly form = new FormGroup({
+    email: new FormControl('', {
+      nonNullable: true,
+      validators: [Validators.required, Validators.email],
+    }),
+    password: new FormControl('', {
+      nonNullable: true,
+      validators: [Validators.required],
+    }),
+  });
 
-  handleSubmit = (): void => {
+  handleSubmit(): void {
     this.formError.set('');
-
-    if (!this.email().trim() || !this.password().trim()) {
-      this.formError.set('Preencha seu e-mail e senha para entrar.');
+    if (this.form.invalid) {
+      this.form.markAllAsTouched();
+      return;
+    }
+    if (this.isSubmitting()) {
       return;
     }
 
-    const isSuccess = this.authService.signIn({
-      email: this.email(),
-      password: this.password(),
+    this.isSubmitting.set(true);
+    this.authService.login(this.form.getRawValue()).subscribe({
+      next: () => {
+        this.feedback.showSuccess('Login realizado com sucesso.');
+        void this.router.navigate(['/home']);
+      },
+      error: (error: unknown) => {
+        this.formError.set(getAuthErrorMessage(error, 'login'));
+        this.isSubmitting.set(false);
+      },
+      complete: () => this.isSubmitting.set(false),
     });
+  }
 
-    if (isSuccess) {
-      this.feedback.showSuccess('Login realizado com sucesso.');
-      this.router.navigate(['/home']);
-    }
-  };
+  handleGoogleSignIn(): void {
+    this.authService.signInWithMockUser();
+    this.feedback.showSuccess('Sessão de demonstração iniciada.');
+    void this.router.navigate(['/home']);
+  }
 
-  handleGoogleSignIn = (): void => {
-    const isSuccess = this.authService.signInWithGoogle();
-    if (isSuccess) {
-      this.feedback.showSuccess('Login com Google realizado com sucesso.');
-      this.router.navigate(['/home']);
+  getFieldError(field: 'email' | 'password'): string {
+    const control = this.form.controls[field];
+    if (!control.touched || !control.errors) {
+      return '';
     }
-  };
+    return control.hasError('required')
+      ? 'Campo obrigatório'
+      : field === 'email'
+        ? 'Digite um e-mail válido'
+        : '';
+  }
 }

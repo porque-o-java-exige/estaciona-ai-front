@@ -11,6 +11,12 @@ Tela inicial com saudação personalizada, mapa de vagas, garagens próximas e l
 
 Usa `app-garage-map`, `app-garage-card` e `app-footer`. Lê usuário de `AuthService` e garagens/seleção de `GarageService`.
 
+## Dados
+
+Ao abrir a página, solicita a posição do navegador e carrega `GET /garages/nearby` com `lat`, `lng`, `radius`, `page`, `size` e `sort` como query params planos. Se a geolocalização não estiver disponível ou for negada, usa `GET /garages`. O serviço mantém loading e mensagem de erro em Signals.
+
+Se a API falhar ou retornar uma lista vazia, o serviço fornece garagens mockadas compartilhadas com a lista e os detalhes para facilitar a visualização local.
+
 ## Interações
 
 - A saudação usa o primeiro nome do usuário; se estiver vazio, usa “Motorista”.

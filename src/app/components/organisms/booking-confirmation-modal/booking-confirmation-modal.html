@@ -1,0 +1,152 @@
+<div class="booking-modal-backdrop" (click)="close.emit()">
+  <section
+    class="booking-modal"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="booking-modal-title"
+    (click)="$event.stopPropagation()">
+    <form [formGroup]="form" (ngSubmit)="onConfirm()" novalidate>
+      <header class="booking-modal-header">
+        <div>
+          <h2 id="booking-modal-title">Confirmar reserva</h2>
+          <p>Selecione seu veículo e o período para continuar.</p>
+        </div>
+        <button
+          type="button"
+          class="booking-modal-close"
+          aria-label="Fechar confirmação"
+          (click)="close.emit()">
+          ×
+        </button>
+      </header>
+
+      <label class="booking-vehicle-field">
+        Selecione seu veículo
+        <select formControlName="vehicleId">
+          <option value="" disabled>Escolha um veículo</option>
+          @for (vehicle of vehicles(); track vehicle.id) {
+            <option [value]="vehicle.id">{{ vehicleLabel(vehicle) }}</option>
+          }
+        </select>
+      </label>
+
+      @if (form.controls.vehicleId.touched && form.controls.vehicleId.hasError('required')) {
+        <p class="booking-modal-error" role="alert">Selecione um veículo.</p>
+      }
+      @if (vehiclesLoading()) {
+        <p class="booking-modal-status" role="status">Carregando veículos...</p>
+      }
+      @if (vehiclesErrorMessage()) {
+        <p class="booking-modal-error" role="alert">{{ vehiclesErrorMessage() }}</p>
+      }
+      @if (usingMockVehicles()) {
+        <p class="booking-modal-status">Usando veículo de demonstração.</p>
+      }
+      @if (vehicles().length === 0 && !vehiclesLoading()) {
+        <p class="booking-modal-error" role="alert">
+          Cadastre um veículo antes de reservar.
+        </p>
+      }
+
+      @if (billingMode() === 'hour') {
+        <section class="booking-hours-section" aria-label="Duração da reserva">
+          <h3>Duração (horas)</h3>
+          <div class="booking-hours-stepper">
+            <button
+              type="button"
+              aria-label="Diminuir horas"
+              [disabled]="selectedHours() <= 1"
+              (click)="decrementHours()">
+              −
+            </button>
+            <strong>{{ selectedHours() }} {{ selectedHours() === 1 ? 'hora' : 'horas' }}</strong>
+            <button
+              type="button"
+              aria-label="Aumentar horas"
+              [disabled]="selectedHours() >= 24"
+              (click)="incrementHours()">
+              +
+            </button>
+          </div>
+        </section>
+      } @else {
+        <section class="booking-calendar-section" aria-label="Dias da reserva">
+          <div class="booking-calendar-heading">
+            <h3>
+              Escolha os dias
+              ({{ selectedDates().length }}
+              {{ selectedDates().length === 1 ? 'dia selecionado' : 'dias selecionados' }})
+            </h3>
+            <div class="booking-calendar-month-controls">
+              <button
+                type="button"
+                aria-label="Mês anterior"
+                [disabled]="previousMonthDisabled()"
+                (click)="changeMonth(-1)">
+                ‹
+              </button>
+              <button
+                type="button"
+                aria-label="Próximo mês"
+                (click)="changeMonth(1)">
+                ›
+              </button>
+            </div>
+          </div>
+          <p class="booking-calendar-month">{{ monthLabel() }}</p>
+          <div class="booking-calendar-grid" role="grid" aria-label="Calendário">
+            @for (weekDay of weekDays; track weekDay) {
+              <span class="booking-calendar-weekday" role="columnheader">{{ weekDay }}</span>
+            }
+            @for (cell of calendarCells(); track $index) {
+              @if (cell) {
+                <button
+                  type="button"
+                  role="gridcell"
+                  class="booking-calendar-day"
+                  [class.is-selected]="isDateSelected(cell.key)"
+                  [disabled]="cell.disabled"
+                  [attr.aria-pressed]="isDateSelected(cell.key)"
+                  [attr.aria-label]="cell.key"
+                  (click)="toggleDate(cell.key)">
+                  {{ cell.day }}
+                </button>
+              } @else {
+                <span class="booking-calendar-empty" aria-hidden="true"></span>
+              }
+            }
+          </div>
+          @if (selectionError()) {
+            <p class="booking-modal-error" role="alert">{{ selectionError() }}</p>
+          }
+        </section>
+      }
+
+      @if (errorMessage()) {
+        <p class="booking-modal-error" role="alert">{{ errorMessage() }}</p>
+      }
+
+      <footer class="booking-modal-actions">
+        <button type="button" class="booking-cancel-button" (click)="close.emit()">
+          Cancelar
+        </button>
+        <button
+          type="submit"
+          class="booking-confirm-button"
+          [disabled]="
+            submitting() ||
+            vehiclesLoading() ||
+            vehicles().length === 0 ||
+            form.invalid ||
+            (billingMode() === 'day' && selectedDates().length === 0)
+          ">
+          {{
+            submitting()
+              ? 'Criando reserva...'
+              : 'Reservar (R$' + formatCurrency(total()) + ')'
+          }}
+        </button>
+      </footer>
+    </form>
+  </section>
+</div>

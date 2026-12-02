@@ -30,7 +30,11 @@ export class App {
 
   isAuthRoute = computed(() => {
     const url = this.currentUrl();
-    return url.startsWith('/sign-in') || url.startsWith('/sign-up');
+    return (
+      url.startsWith('/sign-in') ||
+      url.startsWith('/sign-up') ||
+      url.startsWith('/login')
+    );
   });
 
   isChatRoute = computed(() => this.currentUrl().startsWith('/chat'));

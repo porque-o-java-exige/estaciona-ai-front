@@ -12,7 +12,7 @@
     @if (authService.currentUser(); as user) {
       <app-profile-overview
         [user]="user"
-        [vehicleCount]="authService.vehicles().length"
+        [vehicleCount]="vehicleCount()"
         [garageCount]="authService.ownedGarages().length"
         (editProfile)="openEditModal()"
         (rechargeWallet)="openRechargeModal()">

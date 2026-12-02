@@ -13,7 +13,7 @@ Usa `app-button` para ações e `app-icon` para meios de pagamento.
 
 ## Inputs
 
-`billingMode: BillingMode`, `selectedDays: readonly number[]`, `selectedHours: number`, `calendarDays: readonly number[]`, `weekDays: readonly string[]`, `paymentMethod: PaymentMethodType`, `walletBalance: number`, `baseSubtotal: number`, `serviceFee: number`, `discountAmount: number`, `finalTotal: number`, `payButtonVariant: buttonVariant` e `payButtonText: string`. Todos são obrigatórios.
+`billingMode: BillingMode`, `selectedDays: readonly number[]`, `selectedHours: number`, `calendarDays: readonly number[]`, `weekDays: readonly string[]`, `paymentMethod: PaymentMethodType`, `walletBalance: number`, `baseSubtotal: number`, `serviceFee: number`, `discountAmount: number`, `finalTotal: number`, `payButtonVariant: buttonVariant` e `payButtonText: string` são obrigatórios. `bookingTotal: number | null` é opcional; quando informado, exibe o valor já calculado da reserva sem permitir alterar duração ou somar taxas locais.
 
 ## Outputs
 

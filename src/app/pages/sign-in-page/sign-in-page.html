@@ -32,7 +32,7 @@
       <app-logo size="lg" linkTo="/sign-in"></app-logo>
     </div>
 
-    <form class="auth-form" (ngSubmit)="handleSubmit()" novalidate>
+    <form class="auth-form" [formGroup]="form" (ngSubmit)="handleSubmit()" novalidate>
       @if (formError(); as error) {
         <p class="form-feedback" role="alert">{{ error }}</p>
       }
@@ -47,9 +47,10 @@
           autocomplete="username"
           enterkeyhint="next"
           [isRequired]="true"
+          [errorMessage]="getFieldError('email')"
           placeholder="meuexemplodeemail@email.com"
           hint="Ex: meuexemplodeemail@email.com"
-          [(ngModel)]="email">
+          formControlName="email">
         </app-input>
       </div>
 
@@ -63,8 +64,9 @@
           autocomplete="current-password"
           enterkeyhint="done"
           [isRequired]="true"
+          [errorMessage]="getFieldError('password')"
           placeholder="**************"
-          [(ngModel)]="password">
+          formControlName="password">
         </app-input>
         <div class="auth-password-hint-row">
           <span>Ex: meuexemplodesenha123@</span>
@@ -78,6 +80,7 @@
         variant="primary"
         buttonType="submit"
         [fullWidth]="true"
+        [isDisabled]="isSubmitting()"
         text="Entrar">
       </app-button>
 
