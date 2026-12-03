@@ -111,13 +111,12 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 16px;
-  height: 16px;
-  flex: 0 0 auto;
+  width: 18px;
+  height: 18px;
 
   img {
-    width: 16px;
-    height: 16px;
+    width: 18px;
+    height: 18px;
     object-fit: contain;
     transform: rotate(180deg);
   }

@@ -32,7 +32,7 @@ describe('PaymentCheckout', () => {
     const buttonIcon = (): string | null =>
       fixture.nativeElement.querySelector('.button-card img')?.getAttribute('src') ?? null;
 
-    expect(buttonIcon()).toBe('assets/icons/png/bank-card-icon.png');
+    expect(buttonIcon()).toBe('assets/icons/svg/card-icon.svg');
 
     fixture.componentRef.setInput('paymentMethod', 'pix');
     fixture.detectChanges();

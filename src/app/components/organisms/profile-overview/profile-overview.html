@@ -14,11 +14,11 @@
         <p class="user-email">{{ user().email }}</p>
         <button type="button" class="edit-profile-btn" (click)="editProfile.emit()">
           <span>Editar</span>
-          <img src="assets/icons/png/edit-icon.png" alt="" aria-hidden="true" width="13" height="13" />
+          <img src="assets/icons/svg/edit-icon.svg" alt="" aria-hidden="true" width="18" height="18" />
         </button>
       </div>
       <div class="reputation-row">
-        <img class="star-icon" src="assets/icons/png/star-yellow-icon.png" alt="" aria-hidden="true" />
+        <img class="star-icon" src="assets/icons/svg/star-yellow-icon.svg" alt="" aria-hidden="true" />
         <strong class="rating-val">{{ user().rating }}</strong>
         <span class="reviews-count">{{ user().totalReviews }} reservas</span>
       </div>
@@ -62,7 +62,7 @@
 
     <a routerLink="/booking" class="reservation-body">
       <span class="pin-box" aria-hidden="true">
-        <img src="assets/icons/png/location-pin-icon.png" alt="" aria-hidden="true" width="20" height="20" />
+        <img src="assets/icons/svg/pin-icon.svg" alt="" aria-hidden="true" width="20" height="20" />
       </span>
 
       <span class="reservation-details">
@@ -74,7 +74,7 @@
     </a>
 
     <div class="reservation-footer">
-      <img src="assets/icons/svg/shield-icon.svg" alt="" aria-hidden="true" width="15" height="15" />
+      <img src="assets/icons/svg/shield-icon.svg" alt="" aria-hidden="true" width="18" height="18" />
       <span>Máximo de <strong>1 vaga reservada</strong> por vez</span>
     </div>
   </article>
