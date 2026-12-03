@@ -1,6 +1,6 @@
 # Garage list page (`app-garage-list-page`)
 
-**Rota:** `/list`  
+**Rota:** sem rota própria na configuração atual<br>
 **Arquivos:** `garage-list-page.ts`, `garage-list-page.html`, `garage-list-page.scss`, `garage-list-page.spec.ts`
 
 ## Responsabilidade
@@ -20,3 +20,5 @@ Usa `app-filter-tabs`, `app-garage-card`, `app-button` e `app-footer`. Dados e e
 ## Testes
 
 `garage-list-page.spec.ts` cobre catálogo, filtros e estado vazio. Execute com `npm test -- --watch=false`.
+
+O componente não é associado a uma rota em `src/app/app.routes.ts`; atualmente `/list` redireciona para `/home`.

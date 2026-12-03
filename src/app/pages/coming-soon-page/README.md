@@ -1,16 +1,16 @@
-# Coming Soon
+# Coming soon page (`app-coming-soon-page`)
 
-Tela de aviso para funcionalidades ainda não disponíveis, baseada na referência em `src/assets/screens/coming-soon/coming-soon-screen.png`.
+**Rota:** `/profile/coming-soon`<br>
+**Arquivos:** `coming-soon-page.ts`, `coming-soon-page.html`, `coming-soon-page.scss`
 
-## Rota
+## Responsabilidade
 
-`/profile/coming-soon`
+Informa que uma funcionalidade ainda não está disponível e oferece navegação de volta ao início da aplicação.
 
-## Assets
+## Composição
 
-- `assets/images/png/coming-soon-illustration.png`: ilustração da tela.
-- `assets/icons/svg/chevron-left-icon.svg`: ação para voltar ao perfil.
+A página é independente e usa `RouterLink` para as ações de navegação. A ilustração está em `src/assets/images/png/coming-soon-illustration.png`, e o botão de retorno usa `src/assets/icons/svg/chevron-left-icon.svg`.
 
-## Execução
+## Uso
 
-Abra a rota em `http://localhost:4200/profile/coming-soon` depois de iniciar a aplicação com `npm start`.
+A rota é declarada em `src/app/app.routes.ts`. Funcionalidades indisponíveis podem apontar para essa página até que seus fluxos estejam implementados.
