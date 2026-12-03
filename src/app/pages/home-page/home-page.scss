@@ -198,16 +198,17 @@
   padding-right: 6px;
 
   &::-webkit-scrollbar {
-    width: 4px;
+    width: 8px;
   }
 
   &::-webkit-scrollbar-track {
-    background: transparent;
+    background: $clr-black-100;
+    border-radius: 50px;
   }
 
   &::-webkit-scrollbar-thumb {
-    background-color: $clr-blue-800;
-    border-radius: 999px;
+    background-color: $clr-blue-900;
+    border-radius: 50px;
   }
 
   ::ng-deep app-garage-card {
