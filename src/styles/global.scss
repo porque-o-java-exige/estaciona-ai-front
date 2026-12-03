@@ -379,9 +379,65 @@ button.back-button:focus-visible {
   color: $text-primary;
 }
 
-.profile-dialog input {
+.profile-dialog input,
+.profile-dialog textarea {
   background: $surface-input;
   color: $text-primary;
+}
+
+.profile-dialog textarea {
+  padding: 8px 12px;
+  border: 1px solid var(--border-brand-light);
+  border-radius: 8px;
+  font: inherit;
+  resize: vertical;
+}
+
+.garage-price-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.garage-feature-input-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.garage-feature-input-row input {
+  flex: 1 1 auto;
+}
+
+.garage-feature-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 0;
+}
+
+.garage-feature-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 20px;
+  border: 1px solid var(--border-brand-light);
+  background: var(--surface-brand-tint);
+  color: var(--text-brand);
+  font-size: 12px;
+}
+
+.garage-feature-chip button {
+  border: none;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  font-size: 14px;
+  line-height: 1;
+  padding: 0;
 }
 
 .vehicle-card-actions {

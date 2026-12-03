@@ -5,6 +5,27 @@ export interface UserRequest {
   phoneNumber: string;
 }
 
+export interface UpdateUserRequest {
+  name: string;
+  email: string;
+  phoneNumber: string;
+  password?: string;
+}
+
+export interface ApiUserResponse {
+  id: string;
+  name: string;
+  email: string;
+  phoneNumber?: string | null;
+  photoUrl?: string | null;
+}
+
+export interface DriverRatingSummary {
+  driverId: string;
+  averageRating: number;
+  totalReviews: number;
+}
+
 export type UserVehicleType = 'small-car' | 'suv' | 'motorcycle' | 'van';
 
 export type VehicleVerificationStatus = 'pending' | 'verified' | 'rejected';
@@ -26,11 +47,19 @@ export interface UserGarage {
   name: string;
   address: string;
   pricePerHour: number;
+  pricePerDay?: number | null;
+  description?: string;
+  features?: string[];
+  latitude?: number;
+  longitude?: number;
   monthlyEarnings: number;
   totalBookings: number;
   isActive: boolean;
   imageUrl: string;
   imageUrls: string[];
+  coverImageUrl?: string | null;
+  galleryImages?: string[];
+  isMock?: boolean;
 }
 
 export interface UserSettings {

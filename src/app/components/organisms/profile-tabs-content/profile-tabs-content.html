@@ -203,8 +203,11 @@
   <!-- ABA GARAGENS -->
   @if (activeTab() === 'garagens') {
     <div class="tab-panel">
+      @if (garageService.ownerGarageError(); as ownerError) {
+        <p class="form-feedback is-error" role="alert">{{ ownerError }}</p>
+      }
       <div class="garages-list">
-        @for (garage of authService.ownedGarages(); track garage.id) {
+        @for (garage of garageService.ownerGarages(); track garage.id) {
           @let images = garageImages(garage);
           @let imageIndex = garageImageIndex(garage.id, images.length);
           <article class="owned-garage-card" (click)="openGarageDetails(garage)">
@@ -236,23 +239,45 @@
                   <strong class="garage-title">{{ garage.name }}</strong>
                   <p class="garage-address">{{ garage.address }}</p>
                 </div>
-                <span class="garage-rate">${{ formatCurrency(garage.pricePerHour) }}/hr</span>
+                <span class="garage-rate">R$ {{ formatCurrency(garage.pricePerHour) }}/hr</span>
               </div>
               <div class="garage-stats-row">
                 <div>
                   <span class="stat-label">Este mês</span>
-                  <strong class="stat-earned">${{ formatCurrency(garage.monthlyEarnings) }} ganho</strong>
+                  <strong class="stat-earned">R$ {{ formatCurrency(garage.monthlyEarnings) }} ganho</strong>
                 </div>
                 <div>
                   <span class="stat-label">Reservas</span>
                   <strong class="stat-total">{{ garage.totalBookings }} total</strong>
+                </div>
+                <div class="vehicle-card-actions">
+                  <button
+                    type="button"
+                    class="primary-pill"
+                    [disabled]="garageService.ownerGarageMutating()"
+                    [attr.aria-label]="'Editar garagem ' + garage.name"
+                    (click)="openEditGarageModal(garage, $event)">
+                    Editar
+                  </button>
+                  <button
+                    type="button"
+                    class="primary-pill"
+                    [disabled]="garageService.ownerGarageMutating()"
+                    [attr.aria-label]="'Excluir garagem ' + garage.name"
+                    (click)="deleteOwnedGarage(garage.id, $event)">
+                    Excluir
+                  </button>
                 </div>
               </div>
             </div>
           </article>
         }
 
-        <button type="button" class="dashed-add-btn garage-add-btn" (click)="openAddGarageModal()">
+        <button
+          type="button"
+          class="dashed-add-btn garage-add-btn"
+          [disabled]="garageService.ownerGarageMutating()"
+          (click)="openAddGarageModal()">
           + Adicionar Garagem
         </button>
       </div>
@@ -465,8 +490,14 @@
 </dialog>
 
 <dialog #garageDialog class="profile-dialog" aria-labelledby="add-garage-title">
-  <form class="dialog-form" (ngSubmit)="submitNewGarage()" novalidate>
-    <h3 id="add-garage-title" class="dialog-title">Adicionar Garagem</h3>
+  <form
+    class="dialog-form"
+    [formGroup]="garageForm"
+    (ngSubmit)="submitNewGarage()"
+    novalidate>
+    <h3 id="add-garage-title" class="dialog-title">
+      {{ editingGarageId() ? 'Editar Garagem' : 'Adicionar Garagem' }}
+    </h3>
     @if (garageFormError(); as error) {
       <p class="form-feedback is-error" role="alert">{{ error }}</p>
     }
@@ -475,34 +506,105 @@
       <input
         type="text"
         name="garageName"
+        formControlName="name"
         placeholder="Ex: Garagem Coberta Centro"
-        required
-        [ngModel]="newGarageName()"
-        (ngModelChange)="newGarageName.set($event)" />
+        required />
     </label>
     <label class="dialog-field">
-      <span>Endereço</span>
+      <span>Endereço completo</span>
       <input
         type="text"
         name="garageAddress"
-        placeholder="Ex: Av. Paulista, 1000"
-        required
-        [ngModel]="newGarageAddress()"
-        (ngModelChange)="newGarageAddress.set($event)" />
+        formControlName="address"
+        placeholder="Ex: Avenida Paulista, 1000 - Bela Vista, São Paulo"
+        required />
     </label>
     <label class="dialog-field">
-      <span>Valor por hora (R$)</span>
-      <input
-        type="number"
-        name="garagePrice"
-        min="1"
-        step="0.5"
-        required
-        [ngModel]="newGaragePrice()"
-        (ngModelChange)="newGaragePrice.set($event)" />
+      <span>Descrição (opcional)</span>
+      <textarea
+        name="garageDescription"
+        formControlName="description"
+        rows="2"
+        placeholder="Detalhes sobre acesso, portão, cobertura ou regras"></textarea>
     </label>
+    <div class="garage-price-row">
+      <label class="dialog-field">
+        <span>Valor por hora (R$)</span>
+        <input
+          type="text"
+          inputmode="decimal"
+          name="garagePriceHour"
+          formControlName="pricePerHour"
+          placeholder="Ex: 10,00" />
+      </label>
+      <label class="dialog-field">
+        <span>Valor por dia (R$)</span>
+        <input
+          type="text"
+          inputmode="decimal"
+          name="garagePriceDay"
+          formControlName="pricePerDay"
+          placeholder="Opcional" />
+      </label>
+    </div>
+    <div class="dialog-field">
+      <span>Características</span>
+      <div class="garage-feature-input-row">
+        <input
+          type="text"
+          name="garageFeatureInput"
+          placeholder="Ex: Coberta, Câmera 24h, Portão automático"
+          [ngModel]="featureInput()"
+          [ngModelOptions]="{ standalone: true }"
+          (ngModelChange)="featureInput.set($event)"
+          (keydown.enter)="$event.preventDefault(); addGarageFeature()" />
+        <button type="button" class="vehicle-edit-button" (click)="addGarageFeature()">
+          Adicionar
+        </button>
+      </div>
+      @if (garageFeatures().length > 0) {
+        <ul class="garage-feature-chips" aria-label="Características da garagem">
+          @for (feature of garageFeatures(); track $index) {
+            <li class="garage-feature-chip">
+              <span>{{ feature }}</span>
+              <button
+                type="button"
+                [attr.aria-label]="'Remover característica ' + feature"
+                (click)="removeGarageFeature($index)">
+                ×
+              </button>
+            </li>
+          }
+        </ul>
+      }
+    </div>
     <div class="dialog-field garage-photo-field">
-      <span>Fotos da garagem</span>
+      <span>Foto de capa</span>
+      <label class="garage-photo-upload">
+        <img src="assets/icons/png/add-small-icon.png" alt="" aria-hidden="true" />
+        <span>{{ garageCoverImage() ? 'Trocar foto de capa' : 'Selecionar foto de capa' }}</span>
+        <input
+          type="file"
+          accept="image/*"
+          aria-label="Selecionar foto de capa da garagem"
+          (change)="onGarageCoverSelected($event)" />
+      </label>
+      @if (garageCoverImage(); as cover) {
+        <ul class="garage-photo-previews" aria-label="Foto de capa selecionada">
+          <li class="garage-photo-preview">
+            <img [src]="cover.src" [alt]="cover.name" />
+            <button
+              type="button"
+              [attr.aria-label]="'Remover capa ' + cover.name"
+              (click)="removeGarageCover()">
+              <img src="assets/icons/png/close-circle-icon.png" alt="" aria-hidden="true" />
+            </button>
+          </li>
+        </ul>
+      }
+    </div>
+    <div class="dialog-field garage-photo-field">
+      <span>Fotos da galeria</span>
       <label class="garage-photo-upload">
         <img src="assets/icons/png/add-small-icon.png" alt="" aria-hidden="true" />
         <span>Selecionar fotos</span>
@@ -513,9 +615,9 @@
           aria-label="Selecionar fotos da garagem"
           (change)="onGarageImagesSelected($event)" />
       </label>
-      @if (newGarageImages().length > 0) {
+      @if (garageGalleryImages().length > 0) {
         <ul class="garage-photo-previews" aria-label="Fotos selecionadas">
-          @for (image of newGarageImages(); track $index) {
+          @for (image of garageGalleryImages(); track $index) {
             <li class="garage-photo-preview">
               <img [src]="image.src" [alt]="image.name" />
               <button
@@ -533,8 +635,25 @@
       }
     </div>
     <div class="dialog-actions">
-      <button type="button" class="btn-secondary" (click)="closeAddGarageModal()">Cancelar</button>
-      <button type="submit" class="btn-primary">Cadastrar garagem</button>
+      <button
+        type="button"
+        class="btn-secondary"
+        [disabled]="garageService.ownerGarageMutating()"
+        (click)="closeAddGarageModal()">
+        Cancelar
+      </button>
+      <button
+        type="submit"
+        class="btn-primary"
+        [disabled]="garageService.ownerGarageMutating()">
+        {{
+          garageService.ownerGarageMutating()
+            ? 'Salvando...'
+            : editingGarageId()
+              ? 'Salvar alterações'
+              : 'Cadastrar garagem'
+        }}
+      </button>
     </div>
   </form>
 </dialog>

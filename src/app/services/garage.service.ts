@@ -1,20 +1,64 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
 import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http';
-import { forkJoin, Subscription } from 'rxjs';
+import {
+  Observable,
+  catchError,
+  finalize,
+  firstValueFrom,
+  forkJoin,
+  of,
+  Subscription,
+  tap,
+  throwError,
+} from 'rxjs';
 import {
   Coordinates,
   GarageItem,
   GarageNearbyResponse,
   GarageRatingSummary,
+  GarageRequest,
   GarageResponse,
   GarageReviewResponse,
   GarageSearchFilters,
   PageGarageNearbyResponse,
   PageGarageReviewResponse,
+  UserGarage,
 } from '../interfaces';
-import { normalizeAddressForSearch } from '../utils/address-normalizer';
+import {
+  formatCanonicalAddress,
+  normalizeAddressForSearch,
+} from '../utils/address-normalizer';
 import { API_BASE_URL } from './api-base-url';
+import { AuthService } from './auth.service';
 import { GeocodingService } from './geocoding.service';
+
+export interface OwnerGarageFormPayload {
+  editingGarageId?: string | null;
+  name: string;
+  address: string;
+  description: string;
+  features: string[];
+  available: boolean;
+  pricePerHour: number | null;
+  pricePerDay: number | null;
+  coverFile?: File | null;
+  existingRemoteCoverUrl?: string | null;
+  coverPreviewUrl?: string | null;
+  galleryFiles?: File[];
+  existingRemoteGalleryUrls?: string[];
+  removedRemoteGalleryUrls?: string[];
+  mockGalleryPreviewUrls?: string[];
+}
+
+export class GarageImageUploadError extends Error {
+  constructor(
+    message: string,
+    readonly savedGarageId: string,
+  ) {
+    super(message);
+    this.name = 'GarageImageUploadError';
+  }
+}
 
 export const DEFAULT_MAP_COORDS: Coordinates = {
   latitude: -23.648,
@@ -470,10 +514,17 @@ const INITIAL_GARAGES: GarageItem[] = [
 })
 export class GarageService {
   private readonly http = inject(HttpClient);
+  private readonly authService = inject(AuthService);
   private readonly apiBaseUrl = inject(API_BASE_URL).replace(/\/+$/, '');
   private readonly geocodingService = inject(GeocodingService);
 
   readonly garages = signal<GarageItem[]>([]);
+  readonly ownerGarages = signal<UserGarage[]>([]);
+  readonly ownerGaragesLoading = signal(false);
+  readonly ownerGarageMutating = signal(false);
+  readonly ownerGarageError = signal<string | null>(null);
+  readonly usingMockOwnerGarages = signal(false);
+  private hasLoadedOwnerGarages = false;
   readonly searchQuery = signal<string>('');
   readonly activeFilter = signal<string>('Todas');
   readonly selectedGarageId = signal<string | null>(null);
@@ -909,6 +960,313 @@ export class GarageService {
     );
     this.usingMockGarages.set(true);
     this.detailLoading.set(false);
+  }
+
+  loadOwnerGarages = (force = false): void => {
+    this.ownerGarageError.set(null);
+
+    if (this.authService.isMockSession()) {
+      this.ownerGarages.set(this.authService.ownedGarages());
+      this.usingMockOwnerGarages.set(true);
+      this.hasLoadedOwnerGarages = true;
+      return;
+    }
+
+    if (!force && (this.ownerGaragesLoading() || this.hasLoadedOwnerGarages)) {
+      return;
+    }
+
+    this.ownerGaragesLoading.set(true);
+    this.http
+      .get<GarageResponse[]>(`${this.apiBaseUrl}/garages/owner`)
+      .pipe(finalize(() => this.ownerGaragesLoading.set(false)))
+      .subscribe({
+        next: (garages) => {
+          const list = Array.isArray(garages) ? garages : [];
+          this.ownerGarages.set(list.map((garage) => this.toUserGarage(garage)));
+          this.usingMockOwnerGarages.set(false);
+          this.hasLoadedOwnerGarages = true;
+        },
+        error: (error: unknown) => {
+          this.ownerGarageError.set(this.getOwnerGarageErrorMessage(error));
+          this.hasLoadedOwnerGarages = false;
+        },
+      });
+  };
+
+  createGarage = (payload: GarageRequest): Observable<GarageResponse> =>
+    this.http.post<GarageResponse>(`${this.apiBaseUrl}/garages`, payload);
+
+  updateGarage = (garageId: string, payload: GarageRequest): Observable<GarageResponse> =>
+    this.http.put<GarageResponse>(
+      `${this.apiBaseUrl}/garages/${encodeURIComponent(garageId)}`,
+      payload,
+    );
+
+  deleteGarage = (garageId: string): Observable<void> =>
+    this.http.delete<void>(`${this.apiBaseUrl}/garages/${encodeURIComponent(garageId)}`);
+
+  uploadGarageCoverImage = (garageId: string, file: File): Observable<GarageResponse> => {
+    const formData = new FormData();
+    formData.append('file', file, file.name);
+    return this.http.patch<GarageResponse>(
+      `${this.apiBaseUrl}/garages/${encodeURIComponent(garageId)}/cover-image/upload`,
+      formData,
+    );
+  };
+
+  uploadGarageGalleryImages = (garageId: string, files: File[]): Observable<GarageResponse> => {
+    const formData = new FormData();
+    files.forEach((file) => {
+      formData.append('files', file, file.name);
+    });
+    return this.http.post<GarageResponse>(
+      `${this.apiBaseUrl}/garages/${encodeURIComponent(garageId)}/images/upload`,
+      formData,
+    );
+  };
+
+  removeGarageGalleryImage = (garageId: string, imageUrl: string): Observable<GarageResponse> =>
+    this.http.delete<GarageResponse>(
+      `${this.apiBaseUrl}/garages/${encodeURIComponent(garageId)}/images`,
+      {
+        params: new HttpParams().set('imageUrl', imageUrl),
+      },
+    );
+
+  saveOwnerGarageFlow = async (input: OwnerGarageFormPayload): Promise<UserGarage> => {
+    this.ownerGarageError.set(null);
+
+    if (this.authService.isMockSession()) {
+      const coverUrl = input.coverPreviewUrl ?? input.existingRemoteCoverUrl ?? null;
+      const galleryUrls = [
+        ...(input.existingRemoteGalleryUrls ?? []),
+        ...(input.mockGalleryPreviewUrls ?? []),
+      ].filter((url) => url.trim().length > 0);
+      const imageUrls = [
+        ...(coverUrl ? [coverUrl] : []),
+        ...galleryUrls.filter((url) => url !== coverUrl),
+      ];
+      const pricePerHour = input.pricePerHour ?? input.pricePerDay ?? 10;
+      const saved = input.editingGarageId
+        ? this.authService.updateOwnedGarage(input.editingGarageId, {
+            name: input.name,
+            address: formatCanonicalAddress(input.address) || input.address.trim(),
+            pricePerHour,
+            pricePerDay: input.pricePerDay,
+            description: input.description,
+            features: input.features,
+            imageUrls,
+            coverImageUrl: coverUrl,
+            galleryImages: galleryUrls,
+          })
+        : this.authService.addOwnedGarage({
+            name: input.name,
+            address: formatCanonicalAddress(input.address) || input.address.trim(),
+            pricePerHour,
+            pricePerDay: input.pricePerDay,
+            description: input.description,
+            features: input.features,
+            imageUrls,
+            coverImageUrl: coverUrl,
+            galleryImages: galleryUrls,
+          });
+      if (!saved) {
+        const message = 'Não foi possível salvar a garagem.';
+        this.ownerGarageError.set(message);
+        throw new Error(message);
+      }
+      this.ownerGarages.set(this.authService.ownedGarages());
+      this.usingMockOwnerGarages.set(true);
+      return saved;
+    }
+
+    this.ownerGarageMutating.set(true);
+    let savedGarage: GarageResponse | null = null;
+
+    try {
+      const coords = await this.geocodingService.geocodeAddress(input.address.trim());
+      if (!coords) {
+        const message =
+          'Não foi possível encontrar esse endereço no mapa. Informe rua, número e bairro/cidade.';
+        this.ownerGarageError.set(message);
+        throw new Error(message);
+      }
+
+      const formattedAddress = formatCanonicalAddress(input.address) || input.address.trim();
+      const requestPayload: GarageRequest = {
+        name: input.name.trim(),
+        address: formattedAddress,
+        latitude: coords.latitude,
+        longitude: coords.longitude,
+        description: input.description.trim(),
+        features: input.features,
+        available: input.available,
+        pricePerHour: input.pricePerHour,
+        pricePerDay: input.pricePerDay,
+        coverImageUrl: input.coverFile ? null : (input.existingRemoteCoverUrl ?? null),
+        images: input.existingRemoteGalleryUrls ?? [],
+      };
+
+      savedGarage = input.editingGarageId
+        ? await firstValueFrom(this.updateGarage(input.editingGarageId, requestPayload))
+        : await firstValueFrom(this.createGarage(requestPayload));
+
+      let latestGarage = savedGarage;
+      this.upsertOwnerGarage(latestGarage);
+
+      try {
+        if (input.coverFile) {
+          latestGarage = await firstValueFrom(
+            this.uploadGarageCoverImage(savedGarage.garageId, input.coverFile),
+          );
+          this.upsertOwnerGarage(latestGarage);
+        }
+
+        for (const removedUrl of input.removedRemoteGalleryUrls ?? []) {
+          try {
+            latestGarage = await firstValueFrom(
+              this.removeGarageGalleryImage(savedGarage.garageId, removedUrl),
+            );
+            this.upsertOwnerGarage(latestGarage);
+          } catch {
+            // Ignora se a imagem já tiver sido removida no servidor
+          }
+        }
+
+        if (input.galleryFiles && input.galleryFiles.length > 0) {
+          latestGarage = await firstValueFrom(
+            this.uploadGarageGalleryImages(savedGarage.garageId, input.galleryFiles),
+          );
+          this.upsertOwnerGarage(latestGarage);
+        }
+      } catch (uploadError: unknown) {
+        const message = `Garagem salva, mas houve falha ao enviar uma das imagens: ${this.getOwnerGarageErrorMessage(uploadError)}`;
+        this.ownerGarageError.set(message);
+        this.loadOwnerGarages(true);
+        throw new GarageImageUploadError(message, savedGarage.garageId);
+      }
+
+      this.loadOwnerGarages(true);
+      this.hasLoadedGarageList = false;
+      this.loadAllGarages();
+      return this.toUserGarage(latestGarage);
+    } catch (error: unknown) {
+      if (error instanceof GarageImageUploadError) {
+        throw error;
+      }
+      const message =
+        error instanceof Error && !(error instanceof HttpErrorResponse) && error.message
+          ? error.message
+          : this.getOwnerGarageErrorMessage(error);
+      this.ownerGarageError.set(message);
+      throw error;
+    } finally {
+      this.ownerGarageMutating.set(false);
+    }
+  };
+
+  deleteOwnerGarage = (garageId: string): Observable<void> => {
+    this.ownerGarageError.set(null);
+
+    if (this.authService.isMockSession()) {
+      this.authService.removeOwnedGarage(garageId);
+      this.ownerGarages.set(this.authService.ownedGarages());
+      this.usingMockOwnerGarages.set(true);
+      return of(void 0);
+    }
+
+    this.ownerGarageMutating.set(true);
+    return this.deleteGarage(garageId).pipe(
+      tap(() => {
+        this.ownerGarages.update((list) => list.filter((garage) => garage.id !== garageId));
+        this.hasLoadedGarageList = false;
+        this.loadAllGarages();
+      }),
+      catchError((error: unknown) => {
+        this.ownerGarageError.set(this.getOwnerGarageErrorMessage(error));
+        return throwError(() => error);
+      }),
+      finalize(() => this.ownerGarageMutating.set(false)),
+    );
+  };
+
+  private upsertOwnerGarage(response: GarageResponse): void {
+    const mapped = this.toUserGarage(response);
+    this.ownerGarages.update((list) =>
+      list.some((item) => item.id === mapped.id)
+        ? list.map((item) => (item.id === mapped.id ? mapped : item))
+        : [mapped, ...list],
+    );
+    this.usingMockOwnerGarages.set(false);
+    this.hasLoadedOwnerGarages = true;
+  }
+
+  private toUserGarage(response: GarageResponse): UserGarage {
+    const coverImageUrl =
+      response.coverImageUrl && response.coverImageUrl !== 'string'
+        ? response.coverImageUrl
+        : null;
+    const galleryImages = Array.isArray(response.images)
+      ? response.images.filter((url) => Boolean(url) && url !== 'string')
+      : [];
+    const mergedImages = [
+      ...(coverImageUrl ? [coverImageUrl] : []),
+      ...galleryImages.filter((url) => url !== coverImageUrl),
+    ];
+    const primaryImage = mergedImages[0] ?? 'assets/images/png/garage-outdoor.png';
+
+    return {
+      id: response.garageId,
+      name: response.name ?? 'Garagem sem nome',
+      address: response.address ?? '',
+      pricePerHour: response.pricePerHour ?? response.price ?? 0,
+      pricePerDay: response.pricePerDay ?? null,
+      description: response.description ?? '',
+      features: Array.isArray(response.features) ? response.features : [],
+      latitude: response.latitude,
+      longitude: response.longitude,
+      monthlyEarnings: 0,
+      totalBookings: 0,
+      isActive: response.available ?? true,
+      imageUrl: primaryImage,
+      imageUrls: mergedImages.length > 0 ? mergedImages : [primaryImage],
+      coverImageUrl,
+      galleryImages,
+      isMock: false,
+    };
+  }
+
+  private getOwnerGarageErrorMessage(error: unknown): string {
+    if (error instanceof HttpErrorResponse) {
+      const apiMessage =
+        typeof error.error === 'object' &&
+        error.error !== null &&
+        'message' in error.error &&
+        typeof error.error.message === 'string'
+          ? error.error.message.trim()
+          : '';
+      if (apiMessage) {
+        return apiMessage;
+      }
+
+      switch (error.status) {
+        case 400:
+          return 'Dados ou imagem da garagem inválidos. Verifique os campos informados.';
+        case 401:
+          return 'Sessão expirada. Faça login novamente.';
+        case 403:
+          return 'Você não tem permissão para gerenciar esta garagem.';
+        case 404:
+          return 'Garagem não encontrada.';
+        case 409:
+          return 'Esta garagem possui vínculos ativos e não pode ser removida.';
+        case 0:
+          return 'Não foi possível conectar à API. Verifique sua conexão ou proxy local.';
+      }
+    }
+
+    return 'Não foi possível concluir a operação da garagem. Tente novamente.';
   }
 
   private getGarageErrorMessage(error: unknown): string {
