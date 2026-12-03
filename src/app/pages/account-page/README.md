@@ -1,11 +1,20 @@
-# Minha Conta
+# Account page (`app-account-page`)
 
-Tela de conta com identidade do usuário, carteira, ações financeiras e atalhos para recursos do aplicativo. A composição visual segue a referência `src/assets/screens/profile/account-overview.png`.
+**Rota:** `/profile/account`<br>
+**Arquivos:** `account-page.ts`, `account-page.html`, `account-page.scss`
 
-## Rota
+## Responsabilidade
 
-`/profile/account`
+Exibe a identidade do usuário, o saldo da carteira e atalhos para áreas da aplicação, como pagamentos, reservas, veículos e conversas.
+
+## Dados e comportamento
+
+A página lê os dados de usuário e o veículo principal de `AuthService`. O saldo é formatado para exibição com vírgula decimal. Os atalhos usam rotas do Angular; ações ainda não disponíveis encaminham para `/profile/coming-soon`.
 
 ## Assets
 
-Usa os ícones em `assets/icons/` e o avatar cadastrado em `assets/images/png/`.
+Usa ícones de `src/assets/icons/` e o avatar informado pelo usuário atual.
+
+## Uso
+
+A rota é declarada em `src/app/app.routes.ts`. O link de retorno leva à página `/profile`.
