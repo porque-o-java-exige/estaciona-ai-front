@@ -37,4 +37,23 @@ describe('App', () => {
 
     expect(fixture.nativeElement.getAttribute('data-theme')).toBe('dark');
   });
+
+  it('forces light theme on sign-in and sign-up routes even when dark mode is enabled', () => {
+    window.localStorage.setItem('estaciona-ai-dark-mode', 'true');
+
+    const fixture = TestBed.createComponent(App);
+    const app = fixture.componentInstance;
+
+    app.currentUrl.set('/sign-in');
+    fixture.detectChanges();
+    expect(fixture.nativeElement.getAttribute('data-theme')).toBe('light');
+
+    app.currentUrl.set('/sign-up');
+    fixture.detectChanges();
+    expect(fixture.nativeElement.getAttribute('data-theme')).toBe('light');
+
+    app.currentUrl.set('/home');
+    fixture.detectChanges();
+    expect(fixture.nativeElement.getAttribute('data-theme')).toBe('dark');
+  });
 });
