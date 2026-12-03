@@ -5,6 +5,24 @@ export interface GarageMapPin {
   left: string;
 }
 
+export interface Coordinates {
+  latitude: number;
+  longitude: number;
+}
+
+export interface GarageSearchFilters {
+  nearMeOnly: boolean;
+  maxPricePerHour: number | null;
+  maxRadiusKm: number;
+}
+
+export interface PlaceSuggestion {
+  placeId: string;
+  mainText: string;
+  secondaryText: string;
+  fullDescription: string;
+}
+
 export interface GarageItem {
   id: string;
   name: string;
@@ -24,6 +42,10 @@ export interface GarageItem {
   ownerInitials: string;
   ownerAvatarUrl: string;
   mapPin: GarageMapPin;
+  latitude?: number;
+  longitude?: number;
+  distanceInKm?: number;
+  available?: boolean;
 }
 
 export interface GarageResponse {

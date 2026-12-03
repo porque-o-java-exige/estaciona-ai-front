@@ -10,18 +10,27 @@ export const authInterceptor: HttpInterceptorFn = (request, next) => {
   const router = inject(Router);
   const apiBaseUrl = inject(API_BASE_URL);
   const normalizedApiBaseUrl = apiBaseUrl.replace(/\/+$/, '');
-  const isLoginRequest = request.url.endsWith('/auth/login');
-  const isRegistrationRequest =
-    request.method === 'POST' && request.url.endsWith('/users');
-  const isPublicGarageRead =
-    request.method === 'GET' &&
-    (request.url === `${normalizedApiBaseUrl}/garages` ||
-      request.url === `${normalizedApiBaseUrl}/garages/nearby`);
-  const isPublicRequest =
-    isLoginRequest || isRegistrationRequest || isPublicGarageRead;
   const isApiRequest =
     request.url === normalizedApiBaseUrl ||
     request.url.startsWith(`${normalizedApiBaseUrl}/`);
+  const apiPath = isApiRequest ? request.url.slice(normalizedApiBaseUrl.length) : '';
+  const cleanPath = apiPath.split('?')[0];
+
+  const isPublicAuthOrUserRequest =
+    (request.method === 'POST' &&
+      (cleanPath === '/auth/login' ||
+        cleanPath === '/users' ||
+        cleanPath === '/users/forgot-password')) ||
+    (request.method === 'PATCH' && cleanPath === '/users/reset-password');
+
+  const isPublicGarageRead =
+    request.method === 'GET' &&
+    cleanPath !== '/garages/owner' &&
+    (cleanPath === '/garages' ||
+      cleanPath === '/garages/nearby' ||
+      /^\/garages\/[^/]+(\/(rating|reviews))?$/.test(cleanPath));
+
+  const isPublicRequest = isPublicAuthOrUserRequest || isPublicGarageRead;
   const token = isApiRequest && !isPublicRequest ? authService.getValidToken() : null;
   const authorizedRequest = token
     ? request.clone({ setHeaders: { Authorization: `Bearer ${token}` } })

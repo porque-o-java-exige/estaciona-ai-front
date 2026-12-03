@@ -1,0 +1,11 @@
+{
+  "/api": {
+    "target": "https://estaciona-ai-app-dweefuc2eqckdwfn.brazilsouth-01.azurewebsites.net",
+    "secure": true,
+    "changeOrigin": true,
+    "pathRewrite": {
+      "^/api": ""
+    },
+    "logLevel": "debug"
+  }
+}

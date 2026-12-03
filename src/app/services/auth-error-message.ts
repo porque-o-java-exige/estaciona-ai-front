@@ -14,6 +14,7 @@ export function getAuthErrorMessage(error: unknown, action: AuthAction): string 
     case 400:
       return 'Verifique os dados informados';
     case 401:
+    case 403:
       return action === 'login'
         ? 'E-mail ou senha inválidos'
         : 'Não foi possível autenticar. Tente novamente.';

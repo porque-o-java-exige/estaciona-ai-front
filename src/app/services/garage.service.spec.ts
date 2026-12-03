@@ -46,7 +46,6 @@ describe('GarageService', () => {
       'radius',
       'page',
       'size',
-      'sort',
     ]);
     expect(request.request.params.get('lat')).toBe('-23.56');
     expect(request.request.params.get('lng')).toBe('-46.65');
@@ -250,5 +249,120 @@ describe('GarageService', () => {
     expect(service.errorMessage()).toBe(
       'Erro ao carregar garagens. Tente novamente.',
     );
+  });
+
+  it('re-searches nearby garages on searchNearbyAt, applies maxPricePerHour filter, and recenters to user', () => {
+    const position = {
+      coords: { latitude: -23.56, longitude: -46.65 },
+    } as GeolocationPosition;
+    vi.stubGlobal('navigator', {
+      geolocation: {
+        getCurrentPosition: (success: PositionCallback) => success(position),
+      },
+    });
+
+    service.loadNearbyGarages();
+    httpTesting
+      .expectOne(
+        (candidate) =>
+          candidate.url ===
+          'https://estaciona-ai-app-dweefuc2eqckdwfn.brazilsouth-01.azurewebsites.net/garages/nearby',
+      )
+      .flush({
+        content: [
+          {
+            id: 'cheap-gar',
+            name: 'Garagem Barata',
+            address: 'Av. Paulista, 100',
+            latitude: -23.561,
+            longitude: -46.651,
+            pricePerHour: 10,
+            pricePerDay: 40,
+            available: true,
+            distanceInKm: 0.2,
+          },
+          {
+            id: 'expensive-gar',
+            name: 'Garagem Cara',
+            address: 'Rua Augusta, 200',
+            latitude: -23.562,
+            longitude: -46.652,
+            pricePerHour: 35,
+            pricePerDay: 120,
+            available: true,
+            distanceInKm: 0.3,
+          },
+        ],
+        totalElements: 2,
+        totalPages: 1,
+        size: 50,
+        number: 0,
+      });
+
+    expect(service.garages().length).toBe(2);
+
+    service.setMapFilters({
+      nearMeOnly: true,
+      maxPricePerHour: 15,
+      maxRadiusKm: 5,
+    });
+
+    const filteredReq = httpTesting.expectOne(
+      (candidate) =>
+        candidate.url ===
+        'https://estaciona-ai-app-dweefuc2eqckdwfn.brazilsouth-01.azurewebsites.net/garages/nearby',
+    );
+    expect(filteredReq.request.params.get('radius')).toBe('5');
+    filteredReq.flush({
+      content: [
+        {
+          id: 'cheap-gar',
+          name: 'Garagem Barata',
+          address: 'Av. Paulista, 100',
+          latitude: -23.561,
+          longitude: -46.651,
+          pricePerHour: 10,
+          pricePerDay: 40,
+          available: true,
+          distanceInKm: 0.2,
+        },
+        {
+          id: 'expensive-gar',
+          name: 'Garagem Cara',
+          address: 'Rua Augusta, 200',
+          latitude: -23.562,
+          longitude: -46.652,
+          pricePerHour: 35,
+          pricePerDay: 120,
+          available: true,
+          distanceInKm: 0.3,
+        },
+      ],
+      totalElements: 2,
+      totalPages: 1,
+      size: 50,
+      number: 0,
+    });
+
+    expect(service.filteredGarages().map((g) => g.id)).toEqual(['cheap-gar']);
+
+    service.setSearchedAddress('Rua Augusta', { latitude: -23.555, longitude: -46.66 });
+    const addressReq = httpTesting.expectOne(
+      (candidate) =>
+        candidate.url ===
+        'https://estaciona-ai-app-dweefuc2eqckdwfn.brazilsouth-01.azurewebsites.net/garages/nearby',
+    );
+    expect(addressReq.request.params.get('lat')).toBe('-23.555');
+    addressReq.flush({ content: [], totalElements: 0, totalPages: 0, size: 50, number: 0 });
+
+    service.recenterToUser();
+    const recenterReq = httpTesting.expectOne(
+      (candidate) =>
+        candidate.url ===
+        'https://estaciona-ai-app-dweefuc2eqckdwfn.brazilsouth-01.azurewebsites.net/garages/nearby',
+    );
+    expect(recenterReq.request.params.get('lat')).toBe('-23.56');
+    expect(recenterReq.request.params.get('lng')).toBe('-46.65');
+    recenterReq.flush({ content: [], totalElements: 0, totalPages: 0, size: 50, number: 0 });
   });
 });

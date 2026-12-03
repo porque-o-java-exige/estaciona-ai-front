@@ -6,6 +6,9 @@ describe('getAuthErrorMessage', () => {
     expect(getAuthErrorMessage(new HttpErrorResponse({ status: 401 }), 'login')).toBe(
       'E-mail ou senha inválidos',
     );
+    expect(getAuthErrorMessage(new HttpErrorResponse({ status: 403 }), 'login')).toBe(
+      'E-mail ou senha inválidos',
+    );
     expect(getAuthErrorMessage(new HttpErrorResponse({ status: 409 }), 'register')).toBe(
       'E-mail já cadastrado',
     );

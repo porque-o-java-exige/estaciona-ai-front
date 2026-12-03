@@ -37,6 +37,10 @@ export class HomePage implements OnInit {
     this.garageService.setSearchQuery(query);
   };
 
+  onSearchSubmit = (): void => {
+    void this.garageService.searchAddressAndCenter(this.searchQuery());
+  };
+
   spotsLabel = (garage: GarageItem): string => {
     const count = garage.remainingSpots;
     return `${count} ${count === 1 ? 'vaga' : 'vagas'}`;
