@@ -101,6 +101,98 @@
   }
 }
 
+.booking-create-form {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  width: min(100% - 48px, 760px);
+  margin: 0 auto 24px;
+  padding: 24px;
+  border: 1px solid $border-brand-light;
+  border-radius: 15px;
+  background: $surface-card;
+
+  h2,
+  p {
+    margin: 0;
+  }
+
+  h2 {
+    color: $text-strong;
+  }
+
+  label {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    color: $text-primary;
+    font-weight: 600;
+  }
+
+  input,
+  select {
+    min-height: 44px;
+    padding: 8px 12px;
+    border: 1px solid $border-brand-light;
+    border-radius: 8px;
+    background: $surface-card;
+    color: $text-strong;
+    font: inherit;
+  }
+
+  button {
+    min-height: 48px;
+    padding: 10px 16px;
+    border: 0;
+    border-radius: 10px;
+    background: $clr-blue-1000;
+    color: white;
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+
+    &:disabled {
+      cursor: not-allowed;
+      opacity: 0.6;
+    }
+  }
+
+  @media (max-width: $bp-mobile) {
+    width: calc(100% - 32px);
+    padding: 18px;
+  }
+}
+
+.booking-create-address,
+.booking-mock-notice {
+  color: $text-secondary;
+}
+
+.booking-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+
+  @media (max-width: $bp-mobile) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.booking-estimate {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: 16px;
+  border-top: 1px solid $border-brand-light;
+  color: $text-strong;
+  font-size: 18px;
+}
+
+.booking-form-error {
+  color: $status-danger;
+  font-size: 13px;
+}
+
 .payment-candidates-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));

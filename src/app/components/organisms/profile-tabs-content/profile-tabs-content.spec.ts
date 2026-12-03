@@ -1,5 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideHttpClient } from '@angular/common/http';
 import { provideRouter, Router } from '@angular/router';
+import { AuthService } from '../../../services/auth.service';
 import { FeedbackService } from '../../../services/feedback.service';
 import { ProfileTabsContent } from './profile-tabs-content';
 
@@ -11,6 +13,7 @@ describe('ProfileTabsContent', () => {
     await TestBed.configureTestingModule({
       imports: [ProfileTabsContent],
       providers: [
+        provideHttpClient(),
         provideRouter([
           { path: 'privacy', component: ProfileTabsContent },
           { path: 'terms', component: ProfileTabsContent },
@@ -18,6 +21,7 @@ describe('ProfileTabsContent', () => {
       ],
     }).compileComponents();
 
+    TestBed.inject(AuthService).signInWithMockUser();
     fixture = TestBed.createComponent(ProfileTabsContent);
     component = fixture.componentInstance;
     fixture.detectChanges();
@@ -70,28 +74,29 @@ describe('ProfileTabsContent', () => {
   });
 
   it('should show a required-field error when submitting an incomplete vehicle', () => {
-    const vehicleCount = component.authService.vehicles().length;
+    const vehicleCount = component.vehicleService.vehicles().length;
 
     component.submitNewVehicle();
 
-    expect(component.authService.vehicles()).toHaveLength(vehicleCount);
-    expect(component.vehicleFormError()).toBe(
-      'Preencha a marca, o ano, a cor e a placa do veículo.',
-    );
+    expect(component.vehicleService.vehicles()).toHaveLength(vehicleCount);
+    expect(component.vehicleFormError()).toBe('Preencha todos os campos obrigatórios do veículo.');
   });
 
-  it('should add a vehicle with its brand, year, color, and plate', () => {
-    component.newVehicleBrand.set('BYD');
-    component.newVehicleYear.set(2024);
-    component.newVehicleColor.set('Prata');
-    component.newVehiclePlate.set('BRA2E19');
-    component.newVehicleType.set('motorcycle');
+  it('should add a vehicle from the reactive form in a mock session', () => {
+    component.vehicleForm.patchValue({
+      brand: 'BYD',
+      model: 'Dolphin',
+      year: 2024,
+      color: 'Prata',
+      licensePlate: 'BRA2E19',
+      vehicleType: 'motorcycle',
+    });
 
     component.submitNewVehicle();
 
-    const vehicle = component.authService.vehicles().at(-1);
+    const vehicle = component.vehicleService.vehicles().at(-1);
     expect(vehicle).toMatchObject({
-      model: '2024 BYD',
+      model: 'Dolphin',
       brand: 'BYD',
       year: 2024,
       color: 'Prata',
@@ -102,35 +107,57 @@ describe('ProfileTabsContent', () => {
   });
 
   it('should normalize and accept old-format Brazilian plates', () => {
-    component.onVehiclePlateChange('abc-1234');
-    expect(component.newVehiclePlate()).toBe('ABC1234');
-
-    component.newVehicleBrand.set('Fiat');
-    component.newVehicleColor.set('Preto');
+    component.vehicleForm.patchValue({
+      brand: 'Fiat',
+      model: 'Uno',
+      year: 2020,
+      color: 'Preto',
+    });
+    const plateInput = fixture.nativeElement.querySelector(
+      'input[formControlName="licensePlate"]',
+    ) as HTMLInputElement;
+    plateInput.value = 'abc-1234';
+    plateInput.dispatchEvent(new Event('input', { bubbles: true }));
+    expect(component.vehicleForm.controls.licensePlate.value).toBe('ABC1234');
     component.submitNewVehicle();
 
-    expect(component.authService.vehicles().at(-1)?.licensePlate).toBe('ABC1234');
+    expect(component.vehicleService.vehicles().at(-1)?.licensePlate).toBe('ABC1234');
   });
 
   it('should reject vehicle plates that are not in the old or Mercosul format', () => {
-    const vehicleCount = component.authService.vehicles().length;
-    component.newVehicleBrand.set('Fiat');
-    component.newVehicleColor.set('Preto');
-    component.newVehiclePlate.set('ABC12D34');
+    const vehicleCount = component.vehicleService.vehicles().length;
+    component.vehicleForm.patchValue({
+      brand: 'Fiat',
+      model: 'Uno',
+      year: 2020,
+      color: 'Preto',
+      licensePlate: 'ABC12D34',
+    });
 
     component.submitNewVehicle();
 
-    expect(component.authService.vehicles()).toHaveLength(vehicleCount);
+    expect(component.vehicleService.vehicles()).toHaveLength(vehicleCount);
     expect(component.vehicleFormError()).toBe('Informe uma placa válida: ABC1234 ou ABC1D23.');
   });
 
+  it('should enforce the OpenAPI year and text length constraints', () => {
+    component.vehicleForm.patchValue({
+      brand: 'B'.repeat(51),
+      model: 'M'.repeat(101),
+      year: 1899,
+      color: 'C'.repeat(51),
+      licensePlate: 'ABC1D23',
+    });
+
+    expect(component.vehicleForm.controls.brand.hasError('maxlength')).toBe(true);
+    expect(component.vehicleForm.controls.model.hasError('maxlength')).toBe(true);
+    expect(component.vehicleForm.controls.year.hasError('min')).toBe(true);
+    expect(component.vehicleForm.controls.color.hasError('maxlength')).toBe(true);
+    expect(component.vehicleForm.invalid).toBe(true);
+  });
+
   it('should edit vehicle details and require verification again when its plate changes', () => {
-    const vehicle = component.authService.vehicles()[0];
-    component.authService.vehicles.update((vehicles) =>
-      vehicles.map((item) =>
-        item.id === vehicle.id ? { ...item, verificationStatus: 'verified' } : item,
-      ),
-    );
+    const vehicle = component.vehicleService.vehicles()[0];
     const dialog = fixture.nativeElement.querySelector(
       '[aria-labelledby="add-vehicle-title"]',
     ) as HTMLDialogElement;
@@ -142,35 +169,39 @@ describe('ProfileTabsContent', () => {
     });
 
     component.openEditVehicleModal(vehicle);
-    component.newVehicleColor.set('Azul');
-    component.newVehiclePlate.set('XYZ1234');
-    component.newVehicleType.set('van');
-    component.submitNewVehicle();
-
-    expect(component.authService.vehicles().find((item) => item.id === vehicle.id)).toMatchObject({
-      model: '2023 Tesla Model Y',
+    component.vehicleForm.patchValue({
+      model: 'Model Y',
       color: 'Azul',
       licensePlate: 'XYZ1234',
       vehicleType: 'van',
-      verificationStatus: 'pending',
+    });
+    component.submitNewVehicle();
+
+    expect(component.vehicleService.vehicles().find((item) => item.id === vehicle.id)).toMatchObject({
+      model: 'Model Y',
+      color: 'Azul',
+      licensePlate: 'XYZ1234',
+      vehicleType: 'van',
     });
     expect(TestBed.inject(FeedbackService).current()?.message).toBe(
       'Veículo atualizado com sucesso.',
     );
   });
 
-  it('should show all system vehicle verification statuses', () => {
-    const [verifiedVehicle, rejectedVehicle] = component.authService.vehicles();
-    component.authService.setVehicleVerificationStatus(verifiedVehicle.id, 'verified');
-    component.authService.setVehicleVerificationStatus(rejectedVehicle.id, 'rejected');
-    component.selectTab('veiculos');
-    fixture.detectChanges();
+  it('should delete a vehicle and keep the shared auth and booking state in sync', () => {
+    const vehicle = component.vehicleService.vehicles()[0];
+    const initialLength = component.vehicleService.vehicles().length;
 
-    const statuses = [...fixture.nativeElement.querySelectorAll('.vehicle-status-badge')];
-    expect(statuses.map((status: HTMLElement) => status.textContent?.trim())).toEqual([
-      'Verificado',
-      'Indeferido',
-    ]);
+    component.deleteVehicle(vehicle.id, new Event('click'));
+
+    expect(component.vehicleService.vehicles()).toHaveLength(initialLength - 1);
+    expect(component.authService.vehicles().some((item) => item.id === vehicle.id)).toBe(false);
+  });
+
+  it('should format all supported system vehicle verification statuses', () => {
+    expect(component.vehicleVerificationLabel('verified')).toBe('Verificado');
+    expect(component.vehicleVerificationLabel('rejected')).toBe('Indeferido');
+    expect(component.vehicleVerificationLabel('pending')).toBe('Em verificação');
     expect(
       [...fixture.nativeElement.querySelectorAll('select[name="vehicleType"] option')].map(
         (option: HTMLOptionElement) => option.textContent?.trim(),

@@ -9,7 +9,9 @@
         <img src="assets/icons/svg/chevron-left-icon.svg" alt="" aria-hidden="true" />
       </a>
       @if (!showPixStage()) {
-        <h1 class="payment-title">Pagamento</h1>
+        <h1 class="payment-title">
+          {{ isBookingCreation() ? 'Nova reserva' : 'Pagamento' }}
+        </h1>
       }
     </div>
   </header>
@@ -17,12 +19,111 @@
   @if (showPixStage() && selectedBookingId()) {
     <div class="payment-pix-stage">
       <app-pix-payment-card
-        [amount]="finalTotal()"
+        [amount]="paymentAmount()"
         [pixCode]="pixCode()"
         (paymentConfirmed)="onConfirmPixPayment()"
         (cancelConfirmed)="onCancelPix()">
       </app-pix-payment-card>
     </div>
+  } @else if (isBookingCreation()) {
+    <form
+      class="booking-create-form"
+      [formGroup]="bookingForm"
+      (ngSubmit)="onCreateBooking()"
+      novalidate>
+      @if (selectedGarage(); as garage) {
+        <h2>Reservar {{ garage.name }}</h2>
+        <p class="booking-create-address">{{ garage.address }}</p>
+      } @else {
+        <h2>Nova reserva</h2>
+        <p class="booking-form-error" role="alert">Garagem não encontrada.</p>
+      }
+
+      <div class="booking-form-grid">
+        <label>
+          Veículo
+          <select formControlName="vehicleId">
+            @for (vehicle of vehicles(); track vehicle.id) {
+              <option [value]="vehicle.id">{{ vehicleLabel(vehicle) }}</option>
+            }
+          </select>
+          @if (
+            bookingForm.controls.vehicleId.touched &&
+            bookingForm.controls.vehicleId.hasError('required')
+          ) {
+            <span class="booking-form-error">Selecione um veículo.</span>
+          }
+        </label>
+
+        <label>
+          Modalidade
+          <select formControlName="bookingType">
+            <option value="HOURLY">Por hora</option>
+            <option value="DAILY">Diária</option>
+          </select>
+        </label>
+
+        <label>
+          Início
+          <input type="datetime-local" formControlName="startDateTime" />
+          @if (
+            bookingForm.controls.startDateTime.touched &&
+            bookingForm.controls.startDateTime.hasError('required')
+          ) {
+            <span class="booking-form-error">Informe a data e hora inicial.</span>
+          }
+        </label>
+
+        <label>
+          Fim
+          <input
+            type="datetime-local"
+            formControlName="endDateTime"
+            [min]="bookingForm.controls.startDateTime.value" />
+          @if (
+            bookingForm.controls.endDateTime.touched &&
+            bookingForm.controls.endDateTime.hasError('required')
+          ) {
+            <span class="booking-form-error">Informe a data e hora final.</span>
+          }
+        </label>
+      </div>
+
+      @if (
+        bookingForm.hasError('invalidDateRange') &&
+        bookingForm.controls.endDateTime.touched
+      ) {
+        <p class="booking-form-error" role="alert">
+          A data e hora final devem ser posteriores ao início.
+        </p>
+      }
+
+      @if (vehiclesLoading()) {
+        <p role="status">Carregando veículos...</p>
+      }
+      @if (vehiclesErrorMessage()) {
+        <p class="booking-form-error" role="alert">{{ vehiclesErrorMessage() }}</p>
+      }
+      @if (usingMockVehicles()) {
+        <p class="booking-mock-notice">Usando veículo de demonstração.</p>
+      }
+      @if (formErrorMessage() || bookingErrorMessage()) {
+        <p class="booking-form-error" role="alert">
+          {{ formErrorMessage() || bookingErrorMessage() }}
+        </p>
+      }
+
+      <div class="booking-estimate">
+        <span>Estimativa</span>
+        <strong>R$ {{ formatCurrency(estimatedTotal()) }}</strong>
+      </div>
+
+      <button
+        type="submit"
+        [disabled]="isSubmittingBooking() || vehiclesLoading() || !selectedGarage()">
+        {{ isSubmittingBooking() ? 'Criando reserva...' : 'Continuar para pagamento' }}
+      </button>
+    </form>
   } @else if (candidates().length > 0) {
     <div class="payment-layout">
       <section class="payment-candidates-grid" aria-label="Garagens para pagamento">
@@ -48,6 +149,7 @@
           [serviceFee]="serviceFee()"
           [discountAmount]="discountAmount()"
           [finalTotal]="finalTotal()"
+          [bookingTotal]="selectedBookingTotal()"
           [payButtonVariant]="payButtonVariant()"
           [payButtonText]="payButtonText()"
           (billingModeChange)="onSetBillingMode($event)"

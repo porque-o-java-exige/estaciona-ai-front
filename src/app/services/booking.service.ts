@@ -1,11 +1,20 @@
-import { computed, Injectable, signal } from '@angular/core';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { computed, inject, Injectable, signal } from '@angular/core';
+import { Observable, catchError, finalize, of, tap, throwError } from 'rxjs';
 import {
   BillingMode,
+  BookingApiStatus,
   BookingFilter,
   BookingItem,
+  BookingRequest,
+  BookingResponse,
+  BookingType,
   GarageItem,
   PaymentMethodType,
 } from '../interfaces';
+import { API_BASE_URL } from './api-base-url';
+import { AuthService } from './auth.service';
+import { GarageService } from './garage.service';
 
 const INITIAL_BOOKINGS: BookingItem[] = [
   {
@@ -103,6 +112,11 @@ export type PaymentResult =
   providedIn: 'root',
 })
 export class BookingService {
+  private readonly http = inject(HttpClient);
+  private readonly authService = inject(AuthService);
+  private readonly garageService = inject(GarageService);
+  private readonly apiBaseUrl = inject(API_BASE_URL).replace(/\/+$/, '');
+
   readonly bookings = signal<BookingItem[]>(INITIAL_BOOKINGS);
   readonly activeFilter = signal<BookingFilter>('Todas');
   readonly selectedBookingId = signal<string>(
@@ -124,6 +138,7 @@ export class BookingService {
     'Em andamento',
     'Concluidas',
     'Ativas',
+    'Canceladas',
   ];
 
   readonly filteredBookings = computed(() => {
@@ -139,6 +154,9 @@ export class BookingService {
     if (filter === 'Ativas') {
       return all.filter((item) => item.status === 'Ativo');
     }
+    if (filter === 'Canceladas') {
+      return all.filter((item) => item.status === 'Cancelada');
+    }
     return all;
   });
 
@@ -150,7 +168,16 @@ export class BookingService {
     () => this.paymentCandidates().find((item) => item.id === this.selectedBookingId())
   );
 
+  readonly selectedBookingTotal = computed(() => {
+    const booking = this.selectedBooking();
+    return booking?.apiStatus === undefined ? null : booking.totalAmount;
+  });
+
   readonly baseSubtotal = computed(() => {
+    const bookingTotal = this.selectedBookingTotal();
+    if (bookingTotal !== null) {
+      return bookingTotal;
+    }
     if (this.billingMode() === 'hour') {
       return this.selectedHours() * 8;
     }
@@ -159,11 +186,19 @@ export class BookingService {
   });
 
   readonly serviceFee = computed(() =>
-    this.billingMode() === 'hour' ? 1.5 : 2.0
+    this.selectedBookingTotal() !== null
+      ? 0
+      : this.billingMode() === 'hour'
+        ? 1.5
+        : 2.0,
   );
 
   readonly discountAmount = computed(() =>
-    this.billingMode() === 'hour' ? 5.0 : 0.0
+    this.selectedBookingTotal() !== null
+      ? 0
+      : this.billingMode() === 'hour'
+        ? 5.0
+        : 0.0,
   );
 
   readonly finalTotal = computed(() =>
@@ -172,14 +207,161 @@ export class BookingService {
       this.baseSubtotal() + this.serviceFee() - this.discountAmount()
     )
   );
+  readonly currentBooking = signal<BookingResponse | null>(null);
+  readonly loading = signal(false);
+  readonly creating = signal(false);
+  readonly cancellingBookingId = signal<string | null>(null);
+  readonly errorMessage = signal<string | null>(null);
+  readonly usingMockBookings = signal(false);
+
+  private mockBookingSequence = 0;
 
   setFilter = (filter: BookingFilter): void => {
     this.activeFilter.set(filter);
   };
 
+  clearErrorMessage = (): void => {
+    this.errorMessage.set(null);
+  };
+
   selectBooking = (id: string): void => {
     const candidate = this.paymentCandidates().find((item) => item.id === id);
     this.selectedBookingId.set(candidate?.id ?? '');
+  };
+
+  loadBookings = (): void => {
+    if (this.loading()) {
+      return;
+    }
+
+    this.errorMessage.set(null);
+    if (this.authService.isMockSession()) {
+      this.usingMockBookings.set(true);
+      return;
+    }
+
+    this.loading.set(true);
+    this.http.get<BookingResponse[]>(`${this.apiBaseUrl}/bookings`).subscribe({
+      next: (responses) => {
+        const items = responses.map((response) => this.mapBooking(response));
+        this.bookings.set(items);
+        this.usingMockBookings.set(false);
+        const selected = items.find((item) => item.id === this.selectedBookingId());
+        this.selectedBookingId.set(
+          selected?.paymentStatus === 'Pendente'
+            ? selected.id
+            : items.find((item) => item.paymentStatus === 'Pendente')?.id ?? '',
+        );
+        this.loading.set(false);
+      },
+      error: (error: unknown) => {
+        this.errorMessage.set(this.getErrorMessage(error));
+        this.loading.set(false);
+      },
+    });
+  };
+
+  loadBookingById = (bookingId: string): void => {
+    const localBooking = this.bookings().find((item) => item.id === bookingId);
+    if (this.authService.isMockSession() || bookingId.startsWith('mock-booking-')) {
+      this.currentBooking.set(localBooking ? this.toBookingResponse(localBooking) : null);
+      if (!localBooking) {
+        this.errorMessage.set('Reserva não encontrada');
+      } else {
+        this.selectedBookingId.set(localBooking.id);
+      }
+      return;
+    }
+
+    this.loading.set(true);
+    this.errorMessage.set(null);
+    this.http
+      .get<BookingResponse>(`${this.apiBaseUrl}/bookings/${encodeURIComponent(bookingId)}`)
+      .subscribe({
+        next: (response) => {
+          this.upsertBooking(response);
+          this.loading.set(false);
+        },
+        error: (error: unknown) => {
+          this.errorMessage.set(this.getErrorMessage(error));
+          this.loading.set(false);
+        },
+      });
+  };
+
+  createBooking = (
+    request: BookingRequest,
+    estimatedTotal: number,
+    useMockData: boolean,
+  ): Observable<BookingResponse> => {
+    this.errorMessage.set(null);
+    this.creating.set(true);
+
+    if (this.authService.isMockSession() || useMockData) {
+      const response: BookingResponse = {
+        ...request,
+        bookingId: `mock-booking-${Date.now()}-${++this.mockBookingSequence}`,
+        totalAmount: estimatedTotal,
+        status: 'PENDING',
+        createdAt: new Date().toISOString(),
+      };
+      return of(response).pipe(
+        tap((booking) => this.upsertBooking(booking)),
+        finalize(() => this.creating.set(false)),
+      );
+    }
+
+    return this.http
+      .post<BookingResponse>(`${this.apiBaseUrl}/bookings`, request)
+      .pipe(
+        tap((booking) => this.upsertBooking(booking)),
+        catchError((error: unknown) => {
+          this.errorMessage.set(this.getErrorMessage(error));
+          return throwError(() => error);
+        }),
+        finalize(() => this.creating.set(false)),
+      );
+  };
+
+  cancelBooking = (bookingId: string): Observable<BookingResponse> => {
+    const booking = this.bookings().find((item) => item.id === bookingId);
+    if (!booking) {
+      this.errorMessage.set('Reserva não encontrada');
+      return throwError(() => new Error('Booking not found'));
+    }
+    if (!this.canCancelBooking(booking)) {
+      this.errorMessage.set('Esta reserva não pode ser cancelada.');
+      return throwError(() => new Error('Booking cannot be cancelled'));
+    }
+
+    if (
+      this.authService.isMockSession() ||
+      bookingId.startsWith('mock-booking-') ||
+      booking.apiStatus === undefined
+    ) {
+      const response: BookingResponse = {
+        ...this.toBookingResponse(booking),
+        status: 'CANCELLED',
+      };
+      this.upsertBooking(response);
+      return of(response);
+    }
+
+    this.errorMessage.set(null);
+    this.cancellingBookingId.set(bookingId);
+    return this.http
+      .patch<BookingResponse>(
+        `${this.apiBaseUrl}/bookings/${encodeURIComponent(bookingId)}/cancel`,
+        null,
+      )
+      .pipe(
+        tap((response) => this.upsertBooking(response)),
+        catchError((error: unknown) => {
+          this.errorMessage.set(this.getErrorMessage(error));
+          return throwError(() => error);
+        }),
+        finalize(() => this.cancellingBookingId.set(null)),
+      );
   };
 
   setBillingMode = (mode: BillingMode): void => {
@@ -251,7 +433,9 @@ export class BookingService {
       return 'no-pending-booking';
     }
 
-    const total = this.finalTotal();
+    const total = booking.apiStatus === undefined
+      ? this.finalTotal()
+      : booking.totalAmount;
     if (this.paymentMethod() === 'wallet' && this.walletBalance() < total) {
       return 'insufficient-wallet-balance';
     }
@@ -263,6 +447,7 @@ export class BookingService {
               ...item,
               status: item.status === 'Em andamento' ? 'Ativo' : item.status,
               paymentStatus: 'Pago',
+              apiStatus: item.apiStatus === 'PENDING' ? 'CONFIRMED' : item.apiStatus,
               totalAmount: total,
             }
           : item
@@ -276,5 +461,138 @@ export class BookingService {
     this.selectedBookingId.set(this.paymentCandidates()[0]?.id ?? '');
     return 'paid';
   };
+
+  estimateBookingTotal = (
+    garage: GarageItem,
+    bookingType: BookingType,
+    startDateTime: string,
+    endDateTime: string,
+  ): number => {
+    const durationMs = Date.parse(endDateTime) - Date.parse(startDateTime);
+    if (!Number.isFinite(durationMs) || durationMs <= 0) {
+      return 0;
+    }
+
+    const unitMs = bookingType === 'HOURLY' ? 60 * 60 * 1000 : 24 * 60 * 60 * 1000;
+    const units = Math.ceil(durationMs / unitMs);
+    const rate = bookingType === 'HOURLY' ? garage.hourlyPrice : garage.dailyPrice;
+    return Number((units * rate).toFixed(2));
+  };
+
+  canCancelBooking = (booking: BookingItem): boolean =>
+    booking.apiStatus
+      ? booking.apiStatus === 'PENDING' || booking.apiStatus === 'CONFIRMED'
+      : booking.status === 'Em andamento' || booking.status === 'Ativo';
+
+  private upsertBooking(response: BookingResponse): void {
+    const item = this.mapBooking(response);
+    this.currentBooking.set(response);
+    this.bookings.update((items) => {
+      const exists = items.some((booking) => booking.id === response.bookingId);
+      return exists
+        ? items.map((booking) => booking.id === response.bookingId ? item : booking)
+        : [item, ...items];
+    });
+    this.selectedBookingId.set(response.bookingId);
+  }
+
+  private mapBooking(response: BookingResponse): BookingItem {
+    const garage = this.garageService.garages().find(
+      (item) => item.id === response.garageId,
+    );
+    const status: BookingItem['status'] = this.mapStatus(response.status);
+    const paymentStatus: BookingItem['paymentStatus'] =
+      response.status === 'PENDING'
+        ? 'Pendente'
+        : response.status === 'CANCELLED'
+          ? 'Cancelado'
+          : 'Pago';
+
+    return {
+      id: response.bookingId,
+      garageId: response.garageId,
+      garageName: garage?.name ?? `Garagem ${response.garageId.slice(0, 8)}`,
+      address: garage?.address ?? 'Endereço indisponível',
+      dateTimeRange: this.formatDateTimeRange(
+        response.startDateTime,
+        response.endDateTime,
+      ),
+      spotCode: `Veículo ${response.vehicleId.slice(0, 8)}`,
+      status,
+      paymentStatus,
+      totalAmount: response.totalAmount,
+      distanceMeters: garage?.distance ?? '—',
+      billingLabel: response.bookingType === 'HOURLY' ? 'Hora' : 'Diária',
+      imageUrl: garage?.imageUrl ?? 'assets/images/png/garage-interior.png',
+      apiStatus: response.status,
+      vehicleId: response.vehicleId,
+      startDateTime: response.startDateTime,
+      endDateTime: response.endDateTime,
+    };
+  }
+
+  private mapStatus(status: BookingApiStatus): BookingItem['status'] {
+    switch (status) {
+      case 'PENDING':
+        return 'Em andamento';
+      case 'CONFIRMED':
+        return 'Ativo';
+      case 'CANCELLED':
+        return 'Cancelada';
+      case 'COMPLETED':
+        return 'Concluído';
+    }
+  }
+
+  private formatDateTimeRange(startDateTime: string, endDateTime: string): string {
+    const start = new Date(startDateTime);
+    const end = new Date(endDateTime);
+    if (!Number.isFinite(start.getTime()) || !Number.isFinite(end.getTime())) {
+      return `${startDateTime} – ${endDateTime}`;
+    }
+
+    const dateFormat = new Intl.DateTimeFormat('pt-BR', {
+      day: '2-digit',
+      month: '2-digit',
+    });
+    const timeFormat = new Intl.DateTimeFormat('pt-BR', {
+      hour: '2-digit',
+      minute: '2-digit',
+    });
+    return `${dateFormat.format(start)} · ${timeFormat.format(start)}–${timeFormat.format(end)}`;
+  }
+
+  private toBookingResponse(booking: BookingItem): BookingResponse {
+    const startDateTime = booking.startDateTime ?? new Date().toISOString();
+    const endDateTime =
+      booking.endDateTime ?? new Date(Date.now() + 60 * 60 * 1000).toISOString();
+    return {
+      bookingId: booking.id,
+      garageId: booking.garageId,
+      vehicleId: booking.vehicleId ?? 'mock-vehicle',
+      bookingType: booking.billingLabel === 'Hora' ? 'HOURLY' : 'DAILY',
+      startDateTime,
+      endDateTime,
+      totalAmount: booking.totalAmount,
+      status: booking.apiStatus ?? 'PENDING',
+    };
+  }
+
+  private getErrorMessage(error: unknown): string {
+    if (error instanceof HttpErrorResponse) {
+      switch (error.status) {
+        case 400:
+          return 'Horário indisponível ou dados da reserva inválidos';
+        case 401:
+          return 'Sessão expirada. Faça login novamente';
+        case 404:
+          return 'Reserva não encontrada';
+        case 0:
+        case 500:
+          return 'Erro ao processar reserva. Tente novamente.';
+      }
+    }
+    return 'Erro ao processar reserva. Tente novamente.';
+  }
 }
 

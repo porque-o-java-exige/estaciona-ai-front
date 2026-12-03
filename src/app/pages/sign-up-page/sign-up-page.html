@@ -32,7 +32,7 @@
       <app-logo size="lg" linkTo="/sign-up"></app-logo>
     </div>
 
-    <form class="auth-form" (ngSubmit)="handleSubmit()" novalidate>
+    <form class="auth-form" [formGroup]="form" (ngSubmit)="handleSubmit()" novalidate>
       @if (formError(); as error) {
         <p class="form-feedback" role="alert">{{ error }}</p>
       }
@@ -47,9 +47,10 @@
           autocomplete="name"
           enterkeyhint="next"
           [isRequired]="true"
+          [errorMessage]="getFieldError('name')"
           placeholder="Nome"
           hint="Ex: Arthur"
-          [(ngModel)]="name">
+          formControlName="name">
         </app-input>
       </div>
 
@@ -63,9 +64,10 @@
           autocomplete="username"
           enterkeyhint="next"
           [isRequired]="true"
+          [errorMessage]="getFieldError('email')"
           placeholder="meuexemplodeemail@email.com"
           hint="Ex: meuexemplodeemail@email.com"
-          [(ngModel)]="email">
+          formControlName="email">
         </app-input>
       </div>
 
@@ -79,9 +81,10 @@
           autocomplete="new-password"
           enterkeyhint="next"
           [isRequired]="true"
+          [errorMessage]="getFieldError('password')"
           placeholder="**************"
           hint="Ex: meuexemplodesenha123@"
-          [(ngModel)]="password">
+          formControlName="password">
         </app-input>
       </div>
 
@@ -94,9 +97,11 @@
           icon="phone"
           autocomplete="tel"
           enterkeyhint="done"
+          [isRequired]="true"
+          [errorMessage]="getFieldError('phoneNumber')"
           placeholder="+(DDI) DDD DD"
           hint="Ex: +55 (11) 11111 1111"
-          [(ngModel)]="phone">
+          formControlName="phoneNumber">
         </app-input>
       </div>
 
@@ -104,6 +109,7 @@
         variant="primary"
         buttonType="submit"
         [fullWidth]="true"
+        [isDisabled]="isSubmitting()"
         text="Cadastrar">
       </app-button>
     </form>

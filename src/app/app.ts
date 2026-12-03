@@ -16,7 +16,7 @@ import { FeedbackService } from './services/feedback.service';
   templateUrl: './app.html',
   styleUrl: './app.scss',
   host: {
-    '[attr.data-theme]': "authService.settings().darkMode ? 'dark' : 'light'",
+    '[attr.data-theme]': 'activeTheme()',
   },
 })
 export class App {
@@ -30,8 +30,16 @@ export class App {
 
   isAuthRoute = computed(() => {
     const url = this.currentUrl();
-    return url.startsWith('/sign-in') || url.startsWith('/sign-up');
+    return (
+      url.startsWith('/sign-in') ||
+      url.startsWith('/sign-up') ||
+      url.startsWith('/login')
+    );
   });
+
+  activeTheme = computed(() =>
+    !this.isAuthRoute() && this.authService.settings().darkMode ? 'dark' : 'light',
+  );
 
   isChatRoute = computed(() => this.currentUrl().startsWith('/chat'));
 

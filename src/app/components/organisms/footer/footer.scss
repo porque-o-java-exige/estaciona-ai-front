@@ -8,6 +8,7 @@
   padding: 50px;
   background-color: $surface-page;
   font-family: 'Roboto', sans-serif;
+  transition: background-color 0.2s ease, color 0.2s ease;
 
   @media (max-width: $bp-mobile) {
     padding: 32px 20px;
@@ -17,7 +18,11 @@
 
 .app-footer-divider {
   height: 1px;
-  background-color: $clr-black-1100;
+  background-color: $text-strong;
+}
+
+:host-context([data-theme='dark']) .app-footer-divider {
+  background-color: $border-subtle;
 }
 
 .app-footer-row {
@@ -33,7 +38,7 @@
   font-size: 14px;
   font-weight: $fw-regular;
   line-height: 22px;
-  color: $clr-black-1100;
+  color: $text-strong;
 }
 
 .app-footer-links {
@@ -51,12 +56,12 @@
   font-size: 14px;
   font-weight: $fw-regular;
   line-height: 22px;
-  color: $clr-black-1100;
+  color: $text-strong;
   text-decoration: none;
   transition: color 0.2s ease;
 
   &:hover {
-    color: $clr-blue-1000;
+    color: $text-brand;
     text-decoration: underline;
   }
 }

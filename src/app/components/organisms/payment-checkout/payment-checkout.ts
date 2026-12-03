@@ -22,6 +22,7 @@ export class PaymentCheckout {
   serviceFee = input.required<number>();
   discountAmount = input.required<number>();
   finalTotal = input.required<number>();
+  bookingTotal = input<number | null>(null);
   payButtonVariant = input.required<buttonVariant>();
   payButtonText = input.required<string>();
   walletInsufficient = computed(

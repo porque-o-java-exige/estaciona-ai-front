@@ -2,6 +2,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   ElementRef,
+  computed,
   inject,
   signal,
   viewChild,
@@ -13,6 +14,7 @@ import { ProfileOverview } from '../../components/organisms/profile-overview/pro
 import { ProfileTabsContent } from '../../components/organisms/profile-tabs-content/profile-tabs-content';
 import { AuthService } from '../../services/auth.service';
 import { FeedbackService } from '../../services/feedback.service';
+import { VehicleService } from '../../services/vehicle.service';
 
 @Component({
   selector: 'app-profile-page',
@@ -24,7 +26,13 @@ import { FeedbackService } from '../../services/feedback.service';
 })
 export class ProfilePage {
   readonly authService = inject(AuthService);
+  readonly vehicleService = inject(VehicleService);
+  readonly vehicleCount = computed(() => this.vehicleService.vehicles().length);
   private readonly feedback = inject(FeedbackService);
+
+  constructor() {
+    this.vehicleService.loadVehicles();
+  }
 
   editDialogRef = viewChild<ElementRef<HTMLDialogElement>>('editProfileDialog');
   rechargeDialogRef = viewChild<ElementRef<HTMLDialogElement>>('rechargeDialog');

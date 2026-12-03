@@ -5,7 +5,7 @@
 
 ## Responsabilidade
 
-Apresenta uma garagem elegível para pagamento e comunica a seleção pelo identificador da reserva.
+Apresenta a garagem e o valor real (`BookingItem.totalAmount`) da reserva elegível para pagamento e comunica a seleção pelo identificador da reserva.
 
 ## Composição
 

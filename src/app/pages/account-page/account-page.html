@@ -61,7 +61,7 @@
     </a>
     <a routerLink="/profile" class="account-link">
       <span class="account-link-icon"><img src="assets/icons/svg/vechile-icon.svg" alt="" /></span>
-      <span><strong>Meus Veículos</strong><small>{{ authService.primaryVehicle()?.licensePlate }}</small></span>
+      <span><strong>Meus Veículos</strong><small>{{ vehicleService.primaryVehicle()?.licensePlate }}</small></span>
       <img class="account-chevron" src="assets/icons/svg/chevron-left-icon.svg" alt="" aria-hidden="true" />
     </a>
     <a routerLink="/payment" class="account-link">

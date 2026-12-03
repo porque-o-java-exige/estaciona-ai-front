@@ -2,12 +2,7 @@ export interface UserRequest {
   name: string;
   email: string;
   password: string;
-  phone: string;
-}
-
-export interface SignInRequest {
-  email: string;
-  password: string;
+  phoneNumber: string;
 }
 
 export type UserVehicleType = 'small-car' | 'suv' | 'motorcycle' | 'van';

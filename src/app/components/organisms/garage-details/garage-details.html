@@ -37,10 +37,27 @@
           <p class="garage-details-address">{{ garage().address }}</p>
         </div>
 
-        <div class="garage-details-price" aria-label="Preço por diária">
-          <span class="garage-details-price-amount">R${{ garage().dailyPrice }}</span>
-          <span class="garage-details-price-period">/Dia</span>
+        <div class="garage-details-price" [attr.aria-label]="'Preço por ' + pricePeriod()">
+          <span class="garage-details-price-amount">R${{ priceAmount() }}</span>
+          <span class="garage-details-price-period">/{{ pricePeriod() }}</span>
         </div>
+      </div>
+
+      <div class="garage-details-billing-modes" role="group" aria-label="Modalidade de reserva">
+        <button
+          type="button"
+          [class.is-active]="billingMode() === 'hour'"
+          [attr.aria-pressed]="billingMode() === 'hour'"
+          (click)="billingModeChange.emit('hour')">
+          Por Hora (R${{ garage().hourlyPrice }}/h)
+        </button>
+        <button
+          type="button"
+          [class.is-active]="billingMode() === 'day'"
+          [attr.aria-pressed]="billingMode() === 'day'"
+          (click)="billingModeChange.emit('day')">
+          Por Dia (R${{ garage().dailyPrice }}/dia)
+        </button>
       </div>
 
       <div class="garage-details-metrics">

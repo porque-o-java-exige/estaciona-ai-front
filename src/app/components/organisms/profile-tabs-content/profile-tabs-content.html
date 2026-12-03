@@ -59,7 +59,7 @@
           </span>
           <span class="option-body">
             <strong class="option-title">Meus Veículos</strong>
-            <span class="option-meta">{{ authService.primaryVehicle()?.licensePlate }}</span>
+            <span class="option-meta">{{ vehicleService.primaryVehicle()?.licensePlate }}</span>
           </span>
           <span class="option-chevron" aria-hidden="true"><img src="assets/icons/svg/chevron-left-icon.svg" alt="" /></span>
         </button>
@@ -135,11 +135,23 @@
   @if (activeTab() === 'veiculos') {
     <div class="tab-panel">
       <div class="vehicles-list">
-        @for (vehicle of authService.vehicles(); track vehicle.id) {
+        @if (vehicleService.loading()) {
+          <p role="status">Carregando veículos...</p>
+        }
+        @if (vehicleService.mutating()) {
+          <p role="status">Processando veículo...</p>
+        }
+        @if (vehicleService.errorMessage(); as error) {
+          <p class="form-feedback is-error" role="alert">{{ error }}</p>
+        }
+        @if (!vehicleService.loading() && !vehicleService.hasVehicles()) {
+          <p>Nenhum veículo cadastrado.</p>
+        }
+        @for (vehicle of vehicleService.vehicles(); track vehicle.id) {
           <div
             class="vehicle-card"
             [class.primary]="vehicle.isPrimary"
-            (click)="authService.setPrimaryVehicle(vehicle.id)">
+            (click)="vehicleService.setPrimaryVehicle(vehicle.id)">
             <div class="vehicle-left">
               <span class="option-icon vehicle-icon-circle" aria-hidden="true">
                 <img
@@ -157,11 +169,31 @@
               @if (vehicle.isPrimary) {
                 <span class="primary-pill">principal</span>
               }
+              <button
+                type="button"
+                class="primary-pill"
+                [disabled]="vehicleService.loading() || vehicleService.mutating()"
+                [attr.aria-label]="'Editar veículo ' + vehicle.licensePlate"
+                (click)="$event.stopPropagation(); openEditVehicleModal(vehicle)">
+                Editar
+              </button>
+              <button
+                type="button"
+                class="primary-pill"
+                [disabled]="vehicleService.loading() || vehicleService.mutating()"
+                [attr.aria-label]="'Excluir veículo ' + vehicle.licensePlate"
+                (click)="deleteVehicle(vehicle.id, $event)">
+                Excluir
+              </button>
             </div>
           </div>
         }
 
-        <button type="button" class="dashed-add-btn vehicle-add-btn" (click)="openAddVehicleModal()">
+        <button
+          type="button"
+          class="dashed-add-btn vehicle-add-btn"
+          [disabled]="vehicleService.loading() || vehicleService.mutating()"
+          (click)="openAddVehicleModal()">
           + Adicionar Veículo
         </button>
       </div>
@@ -291,7 +323,7 @@
 
 <!-- Modais mantidos intactos abaixo -->
 <dialog #vehicleDialog class="profile-dialog" aria-labelledby="add-vehicle-title">
-  <form class="dialog-form" (ngSubmit)="submitNewVehicle()" novalidate>
+  <form class="dialog-form" [formGroup]="vehicleForm" (ngSubmit)="submitNewVehicle()" novalidate>
     <h3 id="add-vehicle-title" class="dialog-title">
       {{ editingVehicleId() ? 'Editar Veículo' : 'Adicionar Veículo' }}
     </h3>
@@ -305,8 +337,18 @@
         name="vehicleBrand"
         placeholder="Ex: BYD"
         required
-        [ngModel]="newVehicleBrand()"
-        (ngModelChange)="newVehicleBrand.set($event)" />
+        maxlength="50"
+        formControlName="brand" />
+    </label>
+    <label class="dialog-field">
+      <span>Modelo</span>
+      <input
+        type="text"
+        name="vehicleModel"
+        placeholder="Ex: Corolla"
+        required
+        maxlength="100"
+        formControlName="model" />
     </label>
     <label class="dialog-field">
       <span>Ano</span>
@@ -314,19 +356,16 @@
         type="number"
         name="vehicleYear"
         min="1900"
-        [max]="currentYear + 1"
         placeholder="Ex: 2024"
         required
-        [ngModel]="newVehicleYear()"
-        (ngModelChange)="newVehicleYear.set($event)" />
+        formControlName="year" />
     </label>
     <label class="dialog-field">
       <span>Tipo de veículo</span>
       <select
         name="vehicleType"
         required
-        [ngModel]="newVehicleType()"
-        (ngModelChange)="newVehicleType.set($event)">
+        formControlName="vehicleType">
         <option value="small-car">Carro pequeno</option>
         <option value="suv">SUV</option>
         <option value="motorcycle">Moto</option>
@@ -340,8 +379,8 @@
         name="vehicleColor"
         placeholder="Ex: Prata"
         required
-        [ngModel]="newVehicleColor()"
-        (ngModelChange)="newVehicleColor.set($event)" />
+        maxlength="50"
+        formControlName="color" />
     </label>
     <label class="dialog-field">
       <span>Placa</span>
@@ -350,27 +389,29 @@
         name="vehiclePlate"
         placeholder="Ex: BRA2E19"
         maxlength="8"
-        pattern="[A-Za-z]{3}-?([0-9]{4}|[0-9][A-Za-z][0-9]{2})"
+        pattern="^[A-Z]{3}[0-9][0-9A-Z][0-9]{2}$"
         autocapitalize="characters"
         autocomplete="off"
         spellcheck="false"
         required
-        [ngModel]="newVehiclePlate()"
-        (ngModelChange)="onVehiclePlateChange($event)" />
+        formControlName="licensePlate"
+        (input)="normalizeVehiclePlate()" />
     </label>
     @if (!editingVehicleId()) {
       <label class="dialog-check">
         <input
           type="checkbox"
           name="vehiclePrimary"
-          [ngModel]="newVehiclePrimary()"
-          (ngModelChange)="newVehiclePrimary.set($event)" />
+          formControlName="isPrimary" />
         <span>Definir como veículo principal</span>
       </label>
     }
     <div class="dialog-actions">
       <button type="button" class="btn-secondary" (click)="closeAddVehicleModal()">Cancelar</button>
-      <button type="submit" class="btn-primary">
+      <button
+        type="submit"
+        class="btn-primary"
+        [disabled]="vehicleService.loading() || vehicleService.mutating()">
         {{ editingVehicleId() ? 'Salvar alterações' : 'Salvar veículo' }}
       </button>
     </div>

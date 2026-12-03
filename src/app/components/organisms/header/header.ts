@@ -79,6 +79,13 @@ export class Header {
     this.garageService.setSearchQuery(value);
   };
 
+  onSearchSubmit = (): void => {
+    void this.garageService.searchAddressAndCenter(this.searchQuery());
+    if (!this.router.url.startsWith('/home')) {
+      void this.router.navigate(['/home']);
+    }
+  };
+
   onFilterClick = (): void => {
     this.filterClick.emit();
     this.router.navigate(['/list']);
