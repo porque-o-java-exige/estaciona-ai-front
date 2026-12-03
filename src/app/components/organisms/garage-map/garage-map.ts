@@ -11,19 +11,13 @@ import {
   ViewChild,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import * as L from 'leaflet';
 import {
   Coordinates,
   GarageItem,
   GarageSearchFilters,
 } from '../../../interfaces';
 import { DEFAULT_MAP_FILTERS, GarageService } from '../../../services/garage.service';
-import {
-  GoogleMapsApi,
-  GoogleMapsCircle,
-  GoogleMapsMap,
-  GoogleMapsMarker,
-  GoogleMapsLoaderService,
-} from '../../../services/google-maps-loader.service';
 import { Image } from '../../atoms/image/image';
 
 const PRICE_OPTIONS: ReadonlyArray<{ label: string; value: number | null }> = [
@@ -37,12 +31,27 @@ const PRICE_OPTIONS: ReadonlyArray<{ label: string; value: number | null }> = [
 const RADIUS_OPTIONS: readonly number[] = [0.5, 1, 2, 5, 10];
 const MAP_IDLE_DEBOUNCE_MS = 2000;
 
+const OSM_TILE_URL = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+const OSM_TILE_ATTRIBUTION =
+  '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
+
 function getZoomForRadiusKm(radiusKm: number): number {
   if (radiusKm <= 0.5) return 16;
   if (radiusKm <= 1) return 15;
   if (radiusKm <= 2) return 14;
   if (radiusKm <= 5) return 13;
   return 12;
+}
+
+function canRenderLeafletMap(canvas: HTMLElement): boolean {
+  if (typeof window === 'undefined' || typeof document === 'undefined') {
+    return false;
+  }
+  const userAgent = typeof navigator !== 'undefined' ? (navigator.userAgent ?? '') : '';
+  if (!userAgent || /jsdom/i.test(userAgent)) {
+    return false;
+  }
+  return typeof canvas.getBoundingClientRect === 'function';
 }
 
 @Component({
@@ -54,7 +63,6 @@ function getZoomForRadiusKm(radiusKm: number): number {
 })
 export class GarageMap implements AfterViewInit, OnDestroy {
   private readonly garageService = inject(GarageService);
-  private readonly googleMapsLoader = inject(GoogleMapsLoaderService);
   private readonly ngZone = inject(NgZone);
 
   @ViewChild('mapCanvas') private mapCanvasRef?: ElementRef<HTMLDivElement>;
@@ -81,26 +89,19 @@ export class GarageMap implements AfterViewInit, OnDestroy {
     return selectedId ? this.garageService.getGarageById(selectedId) : null;
   });
 
-  private mapsApi: GoogleMapsApi | null = null;
-  private mapInstance: GoogleMapsMap | null = null;
-  private radiusCircle: GoogleMapsCircle | null = null;
-  private userMarker: GoogleMapsMarker | null = null;
-  private garageMarkers = new Map<string, GoogleMapsMarker>();
+  private mapInstance: L.Map | null = null;
+  private radiusCircle: L.Circle | null = null;
+  private userMarker: L.CircleMarker | null = null;
+  private garageMarkers = new Map<string, L.Marker>();
+  private resizeObserver: ResizeObserver | null = null;
 
   private debounceTimer: ReturnType<typeof setTimeout> | null = null;
-  private ignoreNextIdle = false;
+  private ignoreNextMoveEnd = false;
   private destroyed = false;
   private lastDragCenter: Coordinates | null = null;
   private lastSyncedRadius: number | null = null;
 
   constructor() {
-    effect(() => {
-      if (this.googleMapsLoader.authFailed()) {
-        this.mapFallback.set(true);
-        this.mapReady.set(false);
-      }
-    });
-
     effect(() => {
       const ready = this.mapReady();
       const center = this.searchCenter();
@@ -109,7 +110,7 @@ export class GarageMap implements AfterViewInit, OnDestroy {
       const selectedId = this.selectedGarageId();
       const userCoords = this.userLocation();
 
-      if (!ready || !this.mapInstance || !this.mapsApi || this.mapFallback()) {
+      if (!ready || !this.mapInstance || this.mapFallback()) {
         return;
       }
 
@@ -119,76 +120,73 @@ export class GarageMap implements AfterViewInit, OnDestroy {
     });
   }
 
-  async ngAfterViewInit(): Promise<void> {
+  ngAfterViewInit(): void {
     const canvas = this.mapCanvasRef?.nativeElement;
-    if (!canvas) {
+    if (!canvas || !canRenderLeafletMap(canvas)) {
       this.mapFallback.set(true);
       return;
     }
 
-    const maps = await this.googleMapsLoader.load();
-    if (this.destroyed) {
-      return;
-    }
-
-    if (!maps || this.googleMapsLoader.authFailed()) {
-      this.mapFallback.set(true);
-      return;
-    }
-
-    this.mapsApi = maps;
     const initialCenter = this.searchCenter();
     const initialRadius = this.mapFilters().maxRadiusKm;
     this.lastSyncedRadius = initialRadius;
 
-    const map = new maps.Map(canvas, {
-      center: { lat: initialCenter.latitude, lng: initialCenter.longitude },
+    const map = L.map(canvas, {
+      center: [initialCenter.latitude, initialCenter.longitude],
       zoom: getZoomForRadiusKm(initialRadius),
-      disableDefaultUI: true,
-      zoomControl: true,
-      clickableIcons: false,
-      gestureHandling: 'greedy',
+      zoomControl: false,
+      attributionControl: true,
     });
 
-    this.radiusCircle = new maps.Circle({
-      map,
-      center: { lat: initialCenter.latitude, lng: initialCenter.longitude },
+    L.control.zoom({ position: 'topright' }).addTo(map);
+
+    L.tileLayer(OSM_TILE_URL, {
+      maxZoom: 19,
+      attribution: OSM_TILE_ATTRIBUTION,
+    }).addTo(map);
+
+    this.radiusCircle = L.circle([initialCenter.latitude, initialCenter.longitude], {
       radius: initialRadius * 1000,
-      strokeColor: '#1D4ED8',
-      strokeOpacity: 0.55,
-      strokeWeight: 1.5,
+      color: '#1D4ED8',
+      opacity: 0.55,
+      weight: 1.5,
       fillColor: '#3B82F6',
       fillOpacity: 0.14,
-      clickable: false,
-    });
+      interactive: false,
+    }).addTo(map);
 
-    map.addListener('dragstart', () => {
+    map.on('dragstart', () => {
+      this.ignoreNextMoveEnd = false;
       if (this.debounceTimer) {
         clearTimeout(this.debounceTimer);
         this.debounceTimer = null;
       }
     });
 
-    map.addListener('click', () => {
+    map.on('click', () => {
       this.ngZone.run(() => {
         this.clearSelection();
       });
     });
 
-    map.addListener('idle', () => {
-      if (this.ignoreNextIdle) {
-        this.ignoreNextIdle = false;
+    map.on('moveend', () => {
+      if (this.ignoreNextMoveEnd) {
+        this.ignoreNextMoveEnd = false;
         return;
       }
 
       const center = map.getCenter();
-      if (!center) {
+      const currentSearchCenter = this.searchCenter();
+      if (
+        Math.abs(center.lat - currentSearchCenter.latitude) < 0.0001 &&
+        Math.abs(center.lng - currentSearchCenter.longitude) < 0.0001
+      ) {
         return;
       }
 
       const nextCoords: Coordinates = {
-        latitude: center.lat(),
-        longitude: center.lng(),
+        latitude: center.lat,
+        longitude: center.lng,
       };
 
       if (this.debounceTimer) {
@@ -196,12 +194,28 @@ export class GarageMap implements AfterViewInit, OnDestroy {
       }
 
       this.debounceTimer = setTimeout(() => {
+        if (this.destroyed) {
+          return;
+        }
         this.ngZone.run(() => {
           this.lastDragCenter = nextCoords;
           this.garageService.searchNearbyAt(nextCoords);
         });
       }, MAP_IDLE_DEBOUNCE_MS);
     });
+
+    requestAnimationFrame(() => {
+      if (!this.destroyed) {
+        this.mapInstance?.invalidateSize();
+      }
+    });
+
+    if (typeof ResizeObserver !== 'undefined') {
+      this.resizeObserver = new ResizeObserver(() => {
+        this.mapInstance?.invalidateSize();
+      });
+      this.resizeObserver.observe(canvas);
+    }
 
     this.mapInstance = map;
     this.mapReady.set(true);
@@ -211,17 +225,21 @@ export class GarageMap implements AfterViewInit, OnDestroy {
     this.destroyed = true;
     if (this.debounceTimer) {
       clearTimeout(this.debounceTimer);
+      this.debounceTimer = null;
     }
+    this.resizeObserver?.disconnect();
+    this.resizeObserver = null;
+
     for (const marker of this.garageMarkers.values()) {
-      this.mapsApi?.event.clearInstanceListeners(marker);
-      marker.setMap(null);
+      marker.remove();
     }
     this.garageMarkers.clear();
-    this.userMarker?.setMap(null);
-    this.radiusCircle?.setMap(null);
-    if (this.mapInstance) {
-      this.mapsApi?.event.clearInstanceListeners(this.mapInstance);
-    }
+    this.userMarker?.remove();
+    this.userMarker = null;
+    this.radiusCircle?.remove();
+    this.radiusCircle = null;
+    this.mapInstance?.remove();
+    this.mapInstance = null;
   }
 
   onSelectGarage = (id: string): void => {
@@ -276,8 +294,8 @@ export class GarageMap implements AfterViewInit, OnDestroy {
       return;
     }
 
-    const latLng = { lat: center.latitude, lng: center.longitude };
-    this.radiusCircle?.setCenter(latLng);
+    const latLng: L.LatLngExpression = [center.latitude, center.longitude];
+    this.radiusCircle?.setLatLng(latLng);
     this.radiusCircle?.setRadius(radiusKm * 1000);
 
     const cameFromDrag =
@@ -285,30 +303,42 @@ export class GarageMap implements AfterViewInit, OnDestroy {
       Math.abs(this.lastDragCenter.latitude - center.latitude) < 0.00001 &&
       Math.abs(this.lastDragCenter.longitude - center.longitude) < 0.00001;
 
-    if (!cameFromDrag) {
-      this.ignoreNextIdle = true;
-      this.mapInstance.panTo(latLng);
+    const targetZoom = getZoomForRadiusKm(radiusKm);
+    const radiusChanged = this.lastSyncedRadius !== radiusKm;
+    if (radiusChanged) {
+      this.lastSyncedRadius = radiusKm;
     }
 
-    if (this.lastSyncedRadius !== radiusKm) {
-      this.lastSyncedRadius = radiusKm;
-      this.ignoreNextIdle = true;
-      this.mapInstance.setZoom(getZoomForRadiusKm(radiusKm));
+    const currentCenter = this.mapInstance.getCenter();
+    const currentZoom = this.mapInstance.getZoom();
+    const centerChanged =
+      !cameFromDrag &&
+      (Math.abs(currentCenter.lat - center.latitude) > 0.00001 ||
+        Math.abs(currentCenter.lng - center.longitude) > 0.00001);
+    const zoomChanged = radiusChanged && currentZoom !== targetZoom;
+
+    if (centerChanged && zoomChanged) {
+      this.ignoreNextMoveEnd = true;
+      this.mapInstance.setView(latLng, targetZoom, { animate: true });
+    } else if (centerChanged) {
+      this.ignoreNextMoveEnd = true;
+      this.mapInstance.panTo(latLng, { animate: true });
+    } else if (zoomChanged) {
+      this.ignoreNextMoveEnd = true;
+      this.mapInstance.setZoom(targetZoom, { animate: true });
     }
   }
 
   private syncGarageMarkers(garagesList: GarageItem[], selectedId: string | null): void {
-    const maps = this.mapsApi;
     const map = this.mapInstance;
-    if (!maps || !map) {
+    if (!map) {
       return;
     }
 
     const nextIds = new Set(garagesList.map((g) => g.id));
     for (const [id, marker] of this.garageMarkers.entries()) {
       if (!nextIds.has(id)) {
-        maps.event.clearInstanceListeners(marker);
-        marker.setMap(null);
+        marker.remove();
         this.garageMarkers.delete(id);
       }
     }
@@ -320,27 +350,26 @@ export class GarageMap implements AfterViewInit, OnDestroy {
 
       const isSelected = garage.id === selectedId;
       const size = isSelected ? 40 : 32;
-      const icon = {
-        url: 'assets/icons/png/location-pin-icon.png',
-        scaledSize: new maps.Size(size, size),
-        anchor: new maps.Point(size / 2, size),
-      };
-      const position = { lat: garage.latitude, lng: garage.longitude };
+      const icon = L.icon({
+        iconUrl: 'assets/icons/png/location-pin-icon.png',
+        iconSize: [size, size],
+        iconAnchor: [size / 2, size],
+      });
+      const position: L.LatLngExpression = [garage.latitude, garage.longitude];
 
       const existing = this.garageMarkers.get(garage.id);
       if (existing) {
-        existing.setPosition(position);
+        existing.setLatLng(position);
         existing.setIcon(icon);
-        existing.setZIndex(isSelected ? 10 : 1);
+        existing.setZIndexOffset(isSelected ? 500 : 0);
       } else {
-        const marker = new maps.Marker({
-          map,
-          position,
-          title: `${garage.name} — R$ ${garage.hourlyPrice}/h`,
+        const marker = L.marker(position, {
           icon,
-          zIndex: isSelected ? 10 : 1,
-        });
-        marker.addListener('click', () => {
+          title: `${garage.name} — R$ ${garage.hourlyPrice}/h`,
+          zIndexOffset: isSelected ? 500 : 0,
+        }).addTo(map);
+        marker.on('click', (event) => {
+          L.DomEvent.stopPropagation(event);
           this.ngZone.run(() => this.onSelectGarage(garage.id));
         });
         this.garageMarkers.set(garage.id, marker);
@@ -349,37 +378,29 @@ export class GarageMap implements AfterViewInit, OnDestroy {
   }
 
   private syncUserMarker(userCoords: Coordinates | null): void {
-    const maps = this.mapsApi;
     const map = this.mapInstance;
-    if (!maps || !map) {
+    if (!map) {
       return;
     }
 
     if (!userCoords) {
-      this.userMarker?.setMap(null);
+      this.userMarker?.remove();
       this.userMarker = null;
       return;
     }
 
-    const position = { lat: userCoords.latitude, lng: userCoords.longitude };
+    const position: L.LatLngExpression = [userCoords.latitude, userCoords.longitude];
     if (this.userMarker) {
-      this.userMarker.setPosition(position);
+      this.userMarker.setLatLng(position);
     } else {
-      this.userMarker = new maps.Marker({
-        map,
-        position,
-        title: 'Sua localização',
-        clickable: false,
-        zIndex: 20,
-        icon: {
-          path: maps.SymbolPath.CIRCLE,
-          scale: 7,
-          fillColor: '#1D4ED8',
-          fillOpacity: 1,
-          strokeColor: '#FFFFFF',
-          strokeWeight: 2.5,
-        },
-      });
+      this.userMarker = L.circleMarker(position, {
+        radius: 7,
+        color: '#FFFFFF',
+        weight: 2.5,
+        fillColor: '#1D4ED8',
+        fillOpacity: 1,
+        interactive: false,
+      }).addTo(map);
     }
   }
 }

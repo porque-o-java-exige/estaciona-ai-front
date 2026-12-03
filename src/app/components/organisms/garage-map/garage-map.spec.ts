@@ -69,7 +69,7 @@ describe('GarageMap', () => {
     expect(component.activePinGarage()).toBeNull();
   });
 
-  it('degrades gracefully to fallback mode when Google Maps JS API is unavailable', () => {
+  it('degrades gracefully to fallback mode when running in non-browser jsdom environment', () => {
     expect(component.mapFallback()).toBe(true);
     expect(component.mapReady()).toBe(false);
   });

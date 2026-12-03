@@ -102,7 +102,7 @@
   padding: 16px;
   border: 1px solid $border-brand;
   border-radius: 10px;
-  background-color: $surface-page;
+  background-color: $surface-card;
   overflow: hidden;
 
   @media (max-width: $bp-mobile) {
@@ -141,7 +141,7 @@
 .garage-details-title {
   margin: 0;
   font: $fw-bold 24px/1.27 $font-heading;
-  color: $clr-black-1000;
+  color: $text-strong;
 
   @media (max-width: $bp-mobile) {
     font-size: 22px;
@@ -151,13 +151,13 @@
 .garage-details-address {
   margin: 0;
   font: $fw-regular 16px/1.27 $font-heading;
-  color: $clr-black-900;
+  color: $text-secondary;
 }
 
 .garage-details-description {
   margin: 0;
   font: $fw-regular 14px/1.27 $font-heading;
-  color: $clr-black-900;
+  color: $text-secondary;
 }
 
 .garage-details-billing-modes {
@@ -260,8 +260,8 @@
   padding: 16px 30px 16px 16px;
   border: 0;
   border-radius: 9px 9px 0 0;
-  background-color: #ffffff;
-  border-bottom: 2px solid $clr-blue-100;
+  background-color: $surface-elevated;
+  border-bottom: 1px solid $border-brand-subtle;
 
   @media (max-width: $bp-mobile) {
     margin: 0;
@@ -298,7 +298,7 @@
 
 .garage-details-owner-name {
   font: $fw-bold 20px/1.27 $font-heading;
-  color: $clr-black-1000;
+  color: $text-strong;
 
   @media (max-width: $bp-mobile) {
     font-size: 18px;

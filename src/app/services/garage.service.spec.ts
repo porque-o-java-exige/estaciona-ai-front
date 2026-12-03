@@ -365,4 +365,28 @@ describe('GarageService', () => {
     expect(recenterReq.request.params.get('lng')).toBe('-46.65');
     recenterReq.flush({ content: [], totalElements: 0, totalPages: 0, size: 50, number: 0 });
   });
+
+  it('geocodes an address with Nominatim on searchAddressAndCenter and loads nearby garages', async () => {
+    const searchPromise = service.searchAddressAndCenter('Av. Paulista');
+
+    const geocodeReq = httpTesting.expectOne(
+      (candidate) => candidate.url === 'https://nominatim.openstreetmap.org/search',
+    );
+    expect(geocodeReq.request.params.get('q')).toBe('Av. Paulista');
+    geocodeReq.flush([{ lat: '-23.5614', lon: '-46.6559' }]);
+
+    const ok = await searchPromise;
+    expect(ok).toBe(true);
+    expect(service.searchCenter()).toEqual({ latitude: -23.5614, longitude: -46.6559 });
+    expect(service.searchedAddressLabel()).toBe('Av. Paulista');
+
+    const nearbyReq = httpTesting.expectOne(
+      (candidate) =>
+        candidate.url ===
+        'https://estaciona-ai-app-dweefuc2eqckdwfn.brazilsouth-01.azurewebsites.net/garages/nearby',
+    );
+    expect(nearbyReq.request.params.get('lat')).toBe('-23.5614');
+    expect(nearbyReq.request.params.get('lng')).toBe('-46.6559');
+    nearbyReq.flush({ content: [], totalElements: 0, totalPages: 0, size: 50, number: 0 });
+  });
 });

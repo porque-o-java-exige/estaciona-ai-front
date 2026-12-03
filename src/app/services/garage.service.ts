@@ -14,7 +14,7 @@ import {
 } from '../interfaces';
 import { normalizeAddressForSearch } from '../utils/address-normalizer';
 import { API_BASE_URL } from './api-base-url';
-import { GoogleMapsLoaderService } from './google-maps-loader.service';
+import { GeocodingService } from './geocoding.service';
 
 export const DEFAULT_MAP_COORDS: Coordinates = {
   latitude: -23.648,
@@ -471,7 +471,7 @@ const INITIAL_GARAGES: GarageItem[] = [
 export class GarageService {
   private readonly http = inject(HttpClient);
   private readonly apiBaseUrl = inject(API_BASE_URL).replace(/\/+$/, '');
-  private readonly googleMapsLoader = inject(GoogleMapsLoaderService);
+  private readonly geocodingService = inject(GeocodingService);
 
   readonly garages = signal<GarageItem[]>([]);
   readonly searchQuery = signal<string>('');
@@ -601,7 +601,7 @@ export class GarageService {
       return false;
     }
 
-    const coords = await this.googleMapsLoader.geocodeAddress(trimmed);
+    const coords = await this.geocodingService.geocodeAddress(trimmed);
     if (coords) {
       this.setSearchedAddress(trimmed, coords);
       return true;
