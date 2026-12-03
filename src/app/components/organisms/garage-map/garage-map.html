@@ -1,30 +1,53 @@
 <section class="home-map-section" aria-label="Mapa de vagas próximas">
   <div class="home-map-frame">
-    <app-image
-      class="home-map-image"
-      src="assets/images/png/home-map.png"
-      alt="Mapa da região com vagas de estacionamento próximas"
-      fetchPriority="high"
-      [width]="'100%'"
-      [height]="'100%'"
-      objectFit="cover">
-    </app-image>
+    <div #mapCanvas class="home-map-canvas" [class.is-hidden]="mapFallback()"></div>
 
-    <div class="home-map-pins">
-      @for (garage of garages(); track garage.id) {
-        <button
-          type="button"
-          class="home-map-pin"
-          [class]="'pin-' + garage.availabilityLevel"
-          [class.is-active]="selectedGarageId() === garage.id"
-          [style.top]="garage.mapPin.top"
-          [style.left]="garage.mapPin.left"
-          (click)="onSelectGarage(garage.id)"
-          [attr.aria-label]="garage.name + ' R$' + garage.hourlyPrice + ' por hora'">
-          <img src="assets/icons/png/location-pin-icon.png" alt="" aria-hidden="true" />
-        </button>
-      }
+    @if (mapFallback()) {
+      <app-image
+        class="home-map-image"
+        src="assets/images/png/home-map.png"
+        alt="Mapa da região com vagas de estacionamento próximas"
+        fetchPriority="high"
+        [width]="'100%'"
+        [height]="'100%'"
+        objectFit="cover">
+      </app-image>
+
+      <div class="home-map-pins">
+        @for (garage of garages(); track garage.id) {
+          <button
+            type="button"
+            class="home-map-pin"
+            [class]="'pin-' + garage.availabilityLevel"
+            [class.is-active]="selectedGarageId() === garage.id"
+            [style.top]="garage.mapPin.top"
+            [style.left]="garage.mapPin.left"
+            (click)="onSelectGarage(garage.id)"
+            [attr.aria-label]="garage.name + ' R$' + garage.hourlyPrice + ' por hora'">
+            <img src="assets/icons/png/location-pin-icon.png" alt="" aria-hidden="true" />
+          </button>
+        }
+      </div>
+    }
+
+    <div class="map-controls-top">
+
+      <button
+        type="button"
+        class="map-filter-button"
+        [class.is-active]="hasActiveCustomFilter()"
+        aria-label="Filtrar vagas por preço e raio"
+        (click)="openFilters()">
+        <img src="assets/icons/svg/filter-icon.svg" alt="" aria-hidden="true" />
+        @if (hasActiveCustomFilter()) {
+          <span class="map-filter-dot" aria-hidden="true"></span>
+        }
+      </button>
     </div>
+
+    @if (loadingGarages()) {
+      <span class="home-map-loading" role="status">Atualizando vagas...</span>
+    }
 
     @if (activePinGarage(); as activeGarage) {
       <div class="home-map-preview-card">
@@ -43,6 +66,13 @@
               {{ activeGarage.remainingSpots }}
               {{ activeGarage.remainingSpots === 1 ? 'vaga' : 'vagas' }}
             </span>
+            <button
+              type="button"
+              class="home-map-preview-close"
+              aria-label="Fechar detalhes"
+              (click)="clearSelection()">
+              &times;
+            </button>
           </div>
           <p>{{ activeGarage.address }}</p>
           <div class="home-map-preview-bottom">
@@ -62,4 +92,64 @@
       </div>
     }
   </div>
+
+  @if (isFilterModalOpen()) {
+    <div class="map-filter-backdrop" (click)="closeFilters()">
+      <div
+        class="map-filter-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="map-filter-title"
+        (click)="$event.stopPropagation()">
+        <div class="map-filter-header">
+          <h3 id="map-filter-title">Filtrar vagas</h3>
+          <button type="button" class="map-filter-reset" (click)="resetFilters()">
+            Limpar filtros
+          </button>
+        </div>
+
+        <p class="map-filter-label">Ordenação e proximidade</p>
+        <div class="map-filter-chips">
+          <button
+            type="button"
+            class="map-filter-chip"
+            [class.is-selected]="draftFilters().nearMeOnly"
+            (click)="toggleDraftNearMe()">
+            Perto de mim (mais próximas primeiro)
+          </button>
+        </div>
+
+        <p class="map-filter-label">Valor máximo por hora</p>
+        <div class="map-filter-chips">
+          @for (option of priceOptions; track option.label) {
+            <button
+              type="button"
+              class="map-filter-chip"
+              [class.is-selected]="draftFilters().maxPricePerHour === option.value"
+              (click)="setDraftMaxPrice(option.value)">
+              {{ option.label }}
+            </button>
+          }
+        </div>
+
+        <p class="map-filter-label">Raio máximo de busca</p>
+        <div class="map-filter-chips">
+          @for (radius of radiusOptions; track radius) {
+            <button
+              type="button"
+              class="map-filter-chip"
+              [class.is-selected]="draftFilters().maxRadiusKm === radius"
+              (click)="setDraftRadius(radius)">
+              {{ radius }} km
+            </button>
+          }
+        </div>
+
+        <div class="map-filter-actions">
+          <button type="button" class="map-btn-outline" (click)="closeFilters()">Cancelar</button>
+          <button type="button" class="map-btn-primary" (click)="applyFilters()">Aplicar filtros</button>
+        </div>
+      </div>
+    </div>
+  }
 </section>

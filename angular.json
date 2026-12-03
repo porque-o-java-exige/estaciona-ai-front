@@ -28,6 +28,7 @@
               "src/assets"
             ],
             "styles": [
+              "node_modules/leaflet/dist/leaflet.css",
               "src/styles/global.scss"
             ]
           },
@@ -61,18 +62,32 @@
               "optimization": false,
               "extractLicenses": false,
               "sourceMap": true
+            },
+            "development-serve": {
+              "optimization": false,
+              "extractLicenses": false,
+              "sourceMap": true,
+              "fileReplacements": [
+                {
+                  "replace": "src/environments/environment.ts",
+                  "with": "src/environments/environment.development.ts"
+                }
+              ]
             }
           },
           "defaultConfiguration": "production"
         },
         "serve": {
           "builder": "@angular/build:dev-server",
+          "options": {
+            "proxyConfig": "proxy.conf.json"
+          },
           "configurations": {
             "production": {
               "buildTarget": "estacionaAi:build:production"
             },
             "development": {
-              "buildTarget": "estacionaAi:build:development"
+              "buildTarget": "estacionaAi:build:development-serve"
             }
           },
           "defaultConfiguration": "development"

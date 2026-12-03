@@ -1,9 +1,11 @@
 <aside class="payment-sidebar">
   <div class="payment-summary-card">
     <div class="payment-summary-head">
-      <h2 class="payment-summary-title">Duração</h2>
+      <h2 class="payment-summary-title">
+        {{ bookingTotal() === null ? 'Duração' : 'Resumo da reserva' }}
+      </h2>
 
-      @if (billingMode() === 'hour') {
+      @if (bookingTotal() === null && billingMode() === 'hour') {
         <div class="payment-hour-stepper">
           <button
             type="button"
@@ -25,26 +27,33 @@
     </div>
 
     <div class="payment-summary-rows">
-      <div class="payment-summary-row">
-        <span>
-          {{
-            billingMode() === 'hour'
-              ? selectedHours() + 'h x R$8/h'
-              : 'Dias escolhidos'
-          }}
-        </span>
-        <strong>R${{ formatCurrency(baseSubtotal()) }}</strong>
-      </div>
+      @if (bookingTotal() !== null) {
+        <div class="payment-summary-row">
+          <span>Valor da reserva</span>
+          <strong>R${{ formatCurrency(bookingTotal() ?? 0) }}</strong>
+        </div>
+      } @else {
+        <div class="payment-summary-row">
+          <span>
+            {{
+              billingMode() === 'hour'
+                ? selectedHours() + 'h x R$8/h'
+                : 'Dias escolhidos'
+            }}
+          </span>
+          <strong>R${{ formatCurrency(baseSubtotal()) }}</strong>
+        </div>
 
-      <div class="payment-summary-row">
-        <span>Taxa de Serviço</span>
-        <strong>R${{ formatCurrency(serviceFee()) }}</strong>
-      </div>
+        <div class="payment-summary-row">
+          <span>Taxa de Serviço</span>
+          <strong>R${{ formatCurrency(serviceFee()) }}</strong>
+        </div>
 
-      <div class="payment-summary-row is-discount">
-        <span>Desconto</span>
-        <strong>- R${{ formatCurrency(discountAmount()) }}</strong>
-      </div>
+        <div class="payment-summary-row is-discount">
+          <span>Desconto</span>
+          <strong>- R${{ formatCurrency(discountAmount()) }}</strong>
+        </div>
+      }
     </div>
 
     <div class="payment-summary-total">

@@ -15,4 +15,8 @@ export class PaymentGarageCard {
   selected = input<boolean>(false);
 
   selectedChange = output<string>();
+
+  formatCurrency(value: number): string {
+    return value.toFixed(2).replace('.', ',');
+  }
 }

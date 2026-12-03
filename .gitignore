@@ -43,4 +43,8 @@ pnpm-debug.log*
 # Operating-system files
 .DS_Store
 Thumbs.db
-desktop.ininul 
+desktop.ini
+
+# Agent workspace
+.agent/
+.agents/

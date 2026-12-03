@@ -2,7 +2,7 @@
   <header class="booking-header">
     <div class="booking-title-row">
       <a routerLink="/home" class="back-button booking-mobile-back" aria-label="Voltar para início">
-        <img src="assets/icons/svg/back-icon.svg" alt="" aria-hidden="true" />
+        <img src="assets/icons/svg/chevron-left-icon.svg" alt="" aria-hidden="true" />
       </a>
       <h1 class="booking-title">Reservas</h1>
     </div>
@@ -15,12 +15,24 @@
     </app-filter-tabs>
   </header>
 
+  @if (loading()) {
+    <p role="status">Carregando reservas...</p>
+  }
+
+  @if (errorMessage()) {
+    <p role="alert">{{ errorMessage() }}</p>
+  }
+  @if (cancelErrorMessage()) {
+    <p role="alert">{{ cancelErrorMessage() }}</p>
+  }
+
   @if (bookings().length > 0) {
     <section class="booking-grid" aria-label="Lista de reservas">
       @for (item of bookings(); track item.id) {
         <app-booking-card
           [booking]="item"
-          (cardSelect)="onSelectBooking($event)">
+          (cardSelect)="onSelectBooking($event)"
+          (cancelRequested)="onCancelBooking($event)">
         </app-booking-card>
       }
     </section>

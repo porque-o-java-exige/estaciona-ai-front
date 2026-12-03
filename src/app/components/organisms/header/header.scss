@@ -173,7 +173,6 @@
       background-color: $surface-brand-active;
       border: 1px solid $border-brand;
       border-radius: 50%;
-      overflow: hidden;
       transition: transform 0.15s ease, border-color 0.2s ease;
 
       &:hover {
@@ -182,8 +181,8 @@
       }
 
       .app-header-avatar-image {
-        width: 40px;
-        height: 40px;
+        width: 42px;
+        height: 42px;
         border-radius: 50%;
         object-fit: cover;
       }
@@ -212,9 +211,6 @@
       padding: 0 16px;
       flex-wrap: nowrap;
 
-      .app-header-search {
-        display: none;
-      }
     }
   }
 }

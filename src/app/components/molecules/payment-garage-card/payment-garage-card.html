@@ -16,8 +16,8 @@
 
       <div class="payment-garage-meta">
         <span><img src="assets/icons/svg/history-icon.svg" alt="" aria-hidden="true" />{{ booking().billingLabel }}</span>
-        <span><img src="assets/icons/png/location-pin-icon.png" alt="" aria-hidden="true" />{{ booking().distanceMeters }}</span>
-        <span>R$16,00</span>
+        <span><img src="assets/icons/svg/pin-icon.svg" alt="" aria-hidden="true" />{{ booking().distanceMeters }}</span>
+        <span>R${{ formatCurrency(booking().totalAmount) }}</span>
       </div>
     </div>
 

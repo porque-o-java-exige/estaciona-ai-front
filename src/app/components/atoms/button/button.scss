@@ -156,32 +156,24 @@ button {
  // Botões de notificação e filtro
 &.button-notification,
 &.button-filter {
-  width: 36px;
-  height: 36px;
+  width: 40px;
+  height: 40px;
 
+  border: 1px solid $clr-blue-900;
   border-radius: 10px;
   box-sizing: border-box;
-  background-color: $clr-primary-100;
+  background-color: transparent;
 
   &:hover {
-    background-color: $clr-primary-300;
+    background-color: $clr-primary-100;
   }
 
   img {
-    width: 16px;
-    height: 16px;
+    width: 18px;
+    height: 18px;
   }
 }
 
-// Botão de notificações
-&.button-notification {
-  border: 0.8px solid $clr-primary-900;
-}
-
-// Botão de filtro
-&.button-filter {
-  border: 0.8px solid $clr-primary-300;
-}
 
 &.button-filter-option {
   width: auto;

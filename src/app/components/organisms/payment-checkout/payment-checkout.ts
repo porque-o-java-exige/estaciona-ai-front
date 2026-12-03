@@ -22,6 +22,7 @@ export class PaymentCheckout {
   serviceFee = input.required<number>();
   discountAmount = input.required<number>();
   finalTotal = input.required<number>();
+  bookingTotal = input<number | null>(null);
   payButtonVariant = input.required<buttonVariant>();
   payButtonText = input.required<string>();
   walletInsufficient = computed(
@@ -32,7 +33,7 @@ export class PaymentCheckout {
       case 'pix':
         return 'assets/icons/png/pix-icon.png';
       case 'card':
-        return 'assets/icons/png/bank-card-icon.png';
+        return 'assets/icons/svg/card-icon.svg';
       case 'wallet':
         return 'assets/icons/png/wallet-icon.png';
     }

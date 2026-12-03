@@ -8,10 +8,13 @@
       <app-input
         type="search"
         icon="search"
+        inputId="header-search-input"
+        name="headerSearch"
         placeholder="Buscar endereço, bairro..."
         enterkeyhint="search"
         [ngModel]="searchQuery()"
-        (ngModelChange)="onSearchChange($event)">
+        (ngModelChange)="onSearchChange($event)"
+        (keydown.enter)="onSearchSubmit()">
       </app-input>
     </div>
     <app-button

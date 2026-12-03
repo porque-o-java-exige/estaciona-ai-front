@@ -45,7 +45,7 @@
       Conversar
     </a>
 
-    @if (booking().status === 'Em andamento') {
+    @if (booking().paymentStatus === 'Pendente') {
       <a
         [routerLink]="['/payment']"
         [queryParams]="{ bookingId: booking().id }"
@@ -53,10 +53,12 @@
         class="booking-action-btn booking-action-pay">
         Pagar agora
       </a>
+    }
+    @if (canCancel()) {
       <button
         type="button"
         class="booking-action-btn booking-action-cancel"
-        (click)="onCardClick()">
+        (click)="cancelRequested.emit(booking().id)">
         Cancelar
       </button>
     }

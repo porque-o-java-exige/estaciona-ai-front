@@ -30,11 +30,24 @@ export class BookingCard {
     return 'header-done';
   });
 
-  totalLabel = computed(() =>
-    this.booking().status === 'Em andamento' ? 'Total a ser pago' : 'Total pago'
-  );
+  canCancel = computed(() => {
+    const booking = this.booking();
+    return booking.apiStatus
+      ? booking.apiStatus === 'PENDING' || booking.apiStatus === 'CONFIRMED'
+      : booking.status === 'Em andamento' || booking.status === 'Ativo';
+  });
+
+  totalLabel = computed(() => {
+    const status = this.booking().status;
+    if (status === 'Cancelada') {
+      return 'Reserva cancelada';
+    }
+    return status === 'Em andamento' ? 'Total a ser pago' : 'Total pago';
+  });
 
   onCardClick = (): void => {
     this.cardSelect.emit(this.booking());
   };
+
+  cancelRequested = output<string>();
 }

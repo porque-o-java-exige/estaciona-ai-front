@@ -1,6 +1,7 @@
 import { Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { AuthService } from '../../services/auth.service';
+import { VehicleService } from '../../services/vehicle.service';
 
 @Component({
   selector: 'app-account-page',
@@ -11,6 +12,11 @@ import { AuthService } from '../../services/auth.service';
 })
 export class AccountPage {
   readonly authService = inject(AuthService);
+  readonly vehicleService = inject(VehicleService);
+
+  constructor() {
+    this.vehicleService.loadVehicles();
+  }
 
   formatBalance = (amount: number): string => amount.toFixed(2).replace('.', ',');
 }

@@ -30,7 +30,7 @@ const variantIcon: Record<buttonVariant, string | null> = {
   filter: 'assets/icons/svg/filter-icon.svg',
   'filter-option': null,
   payment: 'assets/icons/png/pix-icon.png',
-  card: 'assets/icons/png/bank-card-icon.png',
+  card: 'assets/icons/svg/card-icon.svg',
   'pix-action': null,
   'pix-action-danger': null,
   'pix-copy': 'assets/icons/png/pix-icon.png',

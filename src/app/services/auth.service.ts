@@ -1,6 +1,13 @@
-import { computed, Injectable, signal } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { computed, inject, Injectable, signal } from '@angular/core';
+import { of, tap } from 'rxjs';
 import {
-  SignInRequest,
+  AuthenticatedUser,
+  LoginRequest,
+  LoginResponse,
+  UserRegistrationResponse,
+} from '../interfaces/auth.interface';
+import {
   UserGarage,
   UserRequest,
   UserResponse,
@@ -8,6 +15,7 @@ import {
   UserVehicle,
   UserVehicleType,
 } from '../interfaces/user.interface';
+import { API_BASE_URL } from './api-base-url';
 
 const DEFAULT_USER: UserResponse = {
   id: 'usr-01',
@@ -63,13 +71,44 @@ const INITIAL_GARAGES: UserGarage[] = [
 ];
 
 const DARK_MODE_STORAGE_KEY = 'estaciona-ai-dark-mode';
+const AUTH_TOKEN_STORAGE_KEY = 'estaciona-ai-auth-token';
+const AUTH_EXPIRY_STORAGE_KEY = 'estaciona-ai-auth-expiry';
+const AUTH_USER_STORAGE_KEY = 'estaciona-ai-auth-user';
+const AUTH_MODE_STORAGE_KEY = 'estaciona-ai-auth-mode';
+const AUTH_SESSION_DURATION_MS = 7 * 24 * 60 * 60 * 1000;
+const MOCK_GOOGLE_USER: AuthenticatedUser = {
+  userId: 'mock-google-user',
+  name: 'Google Demo User',
+  email: 'google.demo@example.com',
+};
+
+function isAuthenticatedUser(value: unknown): value is AuthenticatedUser {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    'userId' in value &&
+    typeof value.userId === 'string' &&
+    'name' in value &&
+    typeof value.name === 'string' &&
+    'email' in value &&
+    typeof value.email === 'string'
+  );
+}
 
 @Injectable({
   providedIn: 'root',
 })
 export class AuthService {
+  private readonly http = inject(HttpClient);
+  private readonly apiBaseUrl = inject(API_BASE_URL).replace(/\/+$/, '');
+  private expiryTimeout: ReturnType<typeof setTimeout> | null = null;
+  readonly authMode = signal<'api' | 'mock' | null>(null);
+  readonly accessToken = signal<string | null>(null);
+  readonly sessionExpiresAt = signal<number | null>(null);
+  readonly authenticatedUser = signal<AuthenticatedUser | null>(null);
   currentUser = signal<UserResponse>(DEFAULT_USER);
-  isAuthenticated = computed(() => Boolean(this.currentUser()));
+  isAuthenticated = computed(() => this.authMode() !== null);
+  isMockSession = computed(() => this.authMode() === 'mock');
 
   vehicles = signal<UserVehicle[]>(INITIAL_VEHICLES);
   ownedGarages = signal<UserGarage[]>(INITIAL_GARAGES);
@@ -82,36 +121,74 @@ export class AuthService {
     () => this.vehicles().find((vehicle) => vehicle.isPrimary) ?? this.vehicles()[0]
   );
 
-  signIn = (credentials: SignInRequest): boolean => {
-    if (!credentials.email.trim() || !credentials.password.trim()) {
-      return false;
+  constructor() {
+    this.restoreSession();
+  }
+
+  login(credentials: LoginRequest) {
+    return this.http
+      .post<LoginResponse>(`${this.apiBaseUrl}/auth/login`, credentials)
+      .pipe(tap((response) => this.storeSession(response)));
+  }
+
+  signInWithMockUser(): void {
+    this.clearSession();
+    if (typeof window !== 'undefined') {
+      window.localStorage.setItem(AUTH_MODE_STORAGE_KEY, 'mock');
+      window.localStorage.setItem(AUTH_USER_STORAGE_KEY, JSON.stringify(MOCK_GOOGLE_USER));
+    }
+    this.authMode.set('mock');
+    this.authenticatedUser.set(MOCK_GOOGLE_USER);
+    this.currentUser.set(this.toProfile(MOCK_GOOGLE_USER));
+  }
+
+  register(payload: UserRequest) {
+    return this.http.post<UserRegistrationResponse>(`${this.apiBaseUrl}/users`, payload);
+  }
+
+  logout() {
+    if (!this.getValidToken()) {
+      this.clearSession();
+      return of(void 0);
     }
 
-    this.currentUser.update((prev) => ({
-      ...prev,
-      email: credentials.email.trim(),
-    }));
-    return true;
-  };
+    return this.http.post<void>(`${this.apiBaseUrl}/auth/logout`, null).pipe(
+      tap(() => this.clearSession()),
+    );
+  }
 
-  signUp = (payload: UserRequest): boolean => {
-    if (!payload.name.trim() || !payload.email.trim() || !payload.password.trim()) {
-      return false;
+  hasValidSession(): boolean {
+    if (this.isMockSession()) {
+      return this.authenticatedUser() !== null;
     }
+    return this.getValidToken() !== null;
+  }
 
-    this.currentUser.set({
-      ...DEFAULT_USER,
-      name: payload.name.trim(),
-      email: payload.email.trim(),
-      phone: payload.phone.trim(),
-    });
-    return true;
-  };
+  getValidToken(): string | null {
+    const expiresAt = this.sessionExpiresAt();
+    if (!this.accessToken() || !expiresAt || expiresAt <= Date.now()) {
+      if (this.accessToken()) {
+        this.clearSession();
+      }
+      return null;
+    }
+    return this.accessToken();
+  }
 
-  signInWithGoogle = (): boolean => {
+  clearSession(): void {
+    this.cancelExpiryTimer();
+    if (typeof window !== 'undefined') {
+      window.localStorage.removeItem(AUTH_TOKEN_STORAGE_KEY);
+      window.localStorage.removeItem(AUTH_EXPIRY_STORAGE_KEY);
+      window.localStorage.removeItem(AUTH_USER_STORAGE_KEY);
+      window.localStorage.removeItem(AUTH_MODE_STORAGE_KEY);
+    }
+    this.authMode.set(null);
+    this.accessToken.set(null);
+    this.sessionExpiresAt.set(null);
+    this.authenticatedUser.set(null);
     this.currentUser.set(DEFAULT_USER);
-    return true;
-  };
+  }
 
   updateProfile = (payload: {
     name: string;
@@ -131,6 +208,12 @@ export class AuthService {
       phone: payload.phone.trim() || prev.phone,
       avatarUrl: payload.avatarUrl?.trim() || prev.avatarUrl,
     }));
+    const user = this.authenticatedUser();
+    if (user) {
+      const updatedUser = { ...user, name: cleanName, email: cleanEmail };
+      this.authenticatedUser.set(updatedUser);
+      this.persistAuthenticatedUser(updatedUser);
+    }
   };
 
   rechargeWallet = (amount: number): void => {
@@ -226,6 +309,18 @@ export class AuthService {
     );
   };
 
+  removeVehicle = (vehicleId: string): void => {
+    this.vehicles.update((vehicles) => {
+      const removedPrimary = vehicles.some(
+        (vehicle) => vehicle.id === vehicleId && vehicle.isPrimary,
+      );
+      const remaining = vehicles.filter((vehicle) => vehicle.id !== vehicleId);
+      return removedPrimary && remaining.length > 0
+        ? remaining.map((vehicle, index) => ({ ...vehicle, isPrimary: index === 0 }))
+        : remaining;
+    });
+  };
+
   setVehicleVerificationStatus = (
     vehicleId: string,
     verificationStatus: UserVehicle['verificationStatus'],
@@ -281,5 +376,126 @@ export class AuthService {
       typeof window !== 'undefined' &&
       window.localStorage.getItem(DARK_MODE_STORAGE_KEY) === 'true'
     );
+  }
+
+  private storeSession(response: LoginResponse): void {
+    const user: AuthenticatedUser = {
+      userId: response.userId,
+      name: response.name,
+      email: response.email,
+    };
+    const expiresAt = Date.now() + AUTH_SESSION_DURATION_MS;
+
+    if (typeof window !== 'undefined') {
+      window.localStorage.setItem(AUTH_TOKEN_STORAGE_KEY, response.token);
+      window.localStorage.setItem(AUTH_EXPIRY_STORAGE_KEY, String(expiresAt));
+      window.localStorage.setItem(AUTH_USER_STORAGE_KEY, JSON.stringify(user));
+      window.localStorage.setItem(AUTH_MODE_STORAGE_KEY, 'api');
+    }
+
+    this.authMode.set('api');
+    this.accessToken.set(response.token);
+    this.sessionExpiresAt.set(expiresAt);
+    this.authenticatedUser.set(user);
+    this.currentUser.set(this.toProfile(user));
+    this.scheduleExpiry(expiresAt);
+  }
+
+  private restoreSession(): void {
+    if (typeof window === 'undefined') {
+      return;
+    }
+
+    const token = window.localStorage.getItem(AUTH_TOKEN_STORAGE_KEY);
+    const expiresAt = Number(window.localStorage.getItem(AUTH_EXPIRY_STORAGE_KEY));
+    const serializedUser = window.localStorage.getItem(AUTH_USER_STORAGE_KEY);
+    const storedMode = window.localStorage.getItem(AUTH_MODE_STORAGE_KEY);
+
+    if (storedMode === 'mock') {
+      const mockUser = serializedUser ? this.parseAuthenticatedUser(serializedUser) : null;
+      if (!mockUser) {
+        this.clearSession();
+        return;
+      }
+      window.localStorage.removeItem(AUTH_TOKEN_STORAGE_KEY);
+      window.localStorage.removeItem(AUTH_EXPIRY_STORAGE_KEY);
+      this.authMode.set('mock');
+      this.authenticatedUser.set(mockUser);
+      this.currentUser.set(this.toProfile(mockUser));
+      return;
+    }
+
+    if (
+      (storedMode !== null && storedMode !== 'api') ||
+      !token ||
+      !Number.isFinite(expiresAt) ||
+      expiresAt <= Date.now() ||
+      !serializedUser
+    ) {
+      this.clearSession();
+      return;
+    }
+
+    const user = this.parseAuthenticatedUser(serializedUser);
+    if (!user) {
+      this.clearSession();
+      return;
+    }
+
+    this.authMode.set('api');
+    this.accessToken.set(token);
+    this.sessionExpiresAt.set(expiresAt);
+    this.authenticatedUser.set(user);
+    this.currentUser.set(this.toProfile(user));
+    this.scheduleExpiry(expiresAt);
+  }
+
+  private parseAuthenticatedUser(serializedUser: string): AuthenticatedUser | null {
+    let storedUser: unknown;
+    try {
+      storedUser = JSON.parse(serializedUser);
+    } catch (error) {
+      if (!(error instanceof SyntaxError)) {
+        throw error;
+      }
+      return null;
+    }
+
+    if (
+      !isAuthenticatedUser(storedUser) ||
+      !storedUser.userId ||
+      !storedUser.name ||
+      !storedUser.email
+    ) {
+      return null;
+    }
+    return storedUser;
+  }
+
+  private toProfile(user: AuthenticatedUser): UserResponse {
+    return {
+      ...DEFAULT_USER,
+      id: user.userId,
+      name: user.name,
+      email: user.email,
+    };
+  }
+
+  private persistAuthenticatedUser(user: AuthenticatedUser): void {
+    if (typeof window !== 'undefined') {
+      window.localStorage.setItem(AUTH_USER_STORAGE_KEY, JSON.stringify(user));
+    }
+  }
+
+  private scheduleExpiry(expiresAt: number): void {
+    this.cancelExpiryTimer();
+    this.expiryTimeout = setTimeout(() => this.clearSession(), expiresAt - Date.now());
+  }
+
+  private cancelExpiryTimer(): void {
+    if (this.expiryTimeout) {
+      clearTimeout(this.expiryTimeout);
+      this.expiryTimeout = null;
+    }
   }
 }

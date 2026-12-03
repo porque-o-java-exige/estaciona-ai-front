@@ -142,7 +142,7 @@
 .garage-details-title {
   margin: 0;
   font: $fw-bold 24px/1.27 $font-heading;
-  color: $clr-black-1000;
+  color: $text-strong;
 
   @media (max-width: $bp-mobile) {
     font-size: 22px;
@@ -152,13 +152,36 @@
 .garage-details-address {
   margin: 0;
   font: $fw-regular 16px/1.27 $font-heading;
-  color: $clr-black-900;
+  color: $text-secondary;
 }
 
 .garage-details-description {
   margin: 0;
   font: $fw-regular 14px/1.27 $font-heading;
-  color: $clr-black-900;
+  color: $text-secondary;
+}
+
+.garage-details-billing-modes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+
+  button {
+    min-height: 42px;
+    padding: 8px 16px;
+    border: 1px solid $border-brand-light;
+    border-radius: 24px;
+    background: $surface-page;
+    color: $text-brand;
+    font: $fw-medium 14px/1.3 $font-heading;
+    cursor: pointer;
+
+    &.is-active {
+      border-color: $border-brand-strong;
+      background: $surface-brand-subtle;
+      color: $text-brand-strong;
+    }
+  }
 }
 
 .garage-details-price {
@@ -288,7 +311,7 @@
 
 .garage-details-owner-name {
   font: $fw-bold 20px/1.27 $font-heading;
-  color: $clr-black-1000;
+  color: $text-strong;
 
   @media (max-width: $bp-mobile) {
     font-size: 18px;

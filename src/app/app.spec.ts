@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { provideHttpClient } from '@angular/common/http';
 import { provideRouter } from '@angular/router';
 import { App } from './app';
 
@@ -7,7 +8,7 @@ describe('App', () => {
     window.localStorage.removeItem('estaciona-ai-dark-mode');
     await TestBed.configureTestingModule({
       imports: [App],
-      providers: [provideRouter([])],
+      providers: [provideHttpClient(), provideRouter([])],
     }).compileComponents();
   });
 
@@ -34,6 +35,25 @@ describe('App', () => {
     const fixture = TestBed.createComponent(App);
     fixture.detectChanges();
 
+    expect(fixture.nativeElement.getAttribute('data-theme')).toBe('dark');
+  });
+
+  it('forces light theme on sign-in and sign-up routes even when dark mode is enabled', () => {
+    window.localStorage.setItem('estaciona-ai-dark-mode', 'true');
+
+    const fixture = TestBed.createComponent(App);
+    const app = fixture.componentInstance;
+
+    app.currentUrl.set('/sign-in');
+    fixture.detectChanges();
+    expect(fixture.nativeElement.getAttribute('data-theme')).toBe('light');
+
+    app.currentUrl.set('/sign-up');
+    fixture.detectChanges();
+    expect(fixture.nativeElement.getAttribute('data-theme')).toBe('light');
+
+    app.currentUrl.set('/home');
+    fixture.detectChanges();
     expect(fixture.nativeElement.getAttribute('data-theme')).toBe('dark');
   });
 });

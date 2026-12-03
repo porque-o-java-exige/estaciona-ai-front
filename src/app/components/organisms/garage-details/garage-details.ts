@@ -2,7 +2,7 @@ import { Component, input, output } from '@angular/core';
 import { Button } from '../../atoms/button/button';
 import { Chip } from '../../atoms/chip/chip';
 import { Image } from '../../atoms/image/image';
-import { GarageItem } from '../../../interfaces';
+import { BillingMode, GarageItem } from '../../../interfaces';
 
 @Component({
   selector: 'app-garage-details',
@@ -13,6 +13,7 @@ import { GarageItem } from '../../../interfaces';
 })
 export class GarageDetails {
   garage = input.required<GarageItem>();
+  billingMode = input.required<BillingMode>();
   spotsRemainingText = input.required<string>();
   reviewsSubtext = input.required<string>();
   priceAmount = input.required<number>();
@@ -20,4 +21,5 @@ export class GarageDetails {
 
   openChat = output<void>();
   addToBooking = output<void>();
+  billingModeChange = output<BillingMode>();
 }

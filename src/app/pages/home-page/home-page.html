@@ -18,9 +18,13 @@
       class="home-search"
       type="search"
       icon="search"
+      inputId="home-mobile-search"
+      name="homeMobileSearch"
       placeholder="Buscar endereço, bairro..."
+      enterkeyhint="search"
       [ngModel]="searchQuery()"
-      (ngModelChange)="onSearch($event)">
+      (ngModelChange)="onSearch($event)"
+      (keydown.enter)="onSearchSubmit()">
     </app-input>
     <a routerLink="/list" class="home-tool-button" aria-label="Filtrar garagens">
       <img src="assets/icons/svg/filter-icon.svg" alt="" aria-hidden="true" />
