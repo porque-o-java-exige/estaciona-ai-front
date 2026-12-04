@@ -48,6 +48,20 @@ export interface GarageItem {
   available?: boolean;
 }
 
+export interface GarageRequest {
+  name: string;
+  address: string;
+  latitude: number;
+  longitude: number;
+  description: string;
+  features: string[];
+  available: boolean;
+  pricePerHour?: number | null;
+  pricePerDay?: number | null;
+  coverImageUrl?: string | null;
+  images?: string[];
+}
+
 export interface GarageResponse {
   garageId: string;
   ownerId?: string;
