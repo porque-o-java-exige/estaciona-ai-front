@@ -65,6 +65,14 @@
   gap: 12px;
 }
 
+.payment-header .payment-back-link {
+  display: none;
+
+  @media (max-width: $bp-mobile) {
+    display: inline-flex;
+  }
+}
+
 .payment-title {
   margin: 0;
   font-family: $font-heading;
@@ -75,14 +83,6 @@
 
   @media (max-width: $bp-mobile) {
     font-size: 22px;
-  }
-}
-
-.payment-back-link {
-  display: none;
-
-  @media (max-width: $bp-mobile) {
-    display: inline-flex;
   }
 }
 
