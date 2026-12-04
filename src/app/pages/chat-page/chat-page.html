@@ -1,17 +1,33 @@
 <div class="chat-layout" [class.thread-open]="chatService.mobileThreadOpen()">
   <app-chat-conversation-list
     [conversations]="chatService.conversations()"
-    [activeConversationId]="chatService.activeConversation().id"
+    [activeConversationId]="chatService.activeConversation()?.id ?? null"
+    [loading]="chatService.loading()"
+    [errorMessage]="chatService.errorMessage()"
     [class.thread-open]="chatService.mobileThreadOpen()"
-    (conversationSelected)="onSelectConversation($event)">
+    (conversationSelected)="onSelectConversation($event)"
+    (retry)="onRetryLoad()">
   </app-chat-conversation-list>
 
   @if (chatService.activeConversation(); as activeConversation) {
     <app-chat-message-thread
       [conversation]="activeConversation"
+      [loadingMessages]="chatService.messagesLoading()"
+      [sending]="chatService.sending()"
+      [sendErrorMessage]="chatService.sendErrorMessage()"
       [class.thread-open]="chatService.mobileThreadOpen()"
       (backToList)="onBackToList()"
       (messageSent)="onSendMessage($event)">
     </app-chat-message-thread>
+  } @else {
+    <section class="chat-empty-pane" aria-label="Nenhuma conversa selecionada">
+      <p class="chat-empty-pane-text">
+        @if (chatService.loading()) {
+          Carregando suas conversas...
+        } @else {
+          Selecione uma conversa ou faça uma reserva para iniciar um chat com o proprietário.
+        }
+      </p>
+    </section>
   }
 </div>

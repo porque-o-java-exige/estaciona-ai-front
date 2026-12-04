@@ -5,12 +5,21 @@
   flex: 1;
   width: 100%;
   min-height: 100%;
+  font-family: $font-heading;
 }
 
-.pix-stage {
+.pix-stage,
+.pix-card,
+.pix-card-header,
+.pix-bottom-actions,
+.pix-progress-group,
+.pix-status-row {
   display: flex;
   flex-direction: column;
   align-items: center;
+}
+
+.pix-stage {
   justify-content: center;
   gap: 14px;
   width: 100%;
@@ -19,54 +28,71 @@
 }
 
 .pix-card {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
   gap: 14px;
   width: 100%;
   max-width: 440px;
   padding: 26px 24px;
-  background-color: $surface-card;
+  background: $surface-card;
   border: 1px solid $border-brand-light;
   border-radius: 16px;
 }
 
 .pix-card-header {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
   gap: 4px;
 }
 
-.pix-card-title {
+.pix-card-title,
+.pix-card-amount,
+.pix-card-instruction,
+.pix-error-alert,
+.pix-dialog-title {
   margin: 0;
-  font-family: $font-heading;
+}
+
+.pix-card-title,
+.pix-card-amount {
   font-size: 28px;
+}
+
+.pix-card-title {
   font-weight: $fw-medium;
   color: $text-strong;
 }
 
 .pix-card-amount {
-  margin: 0;
-  font-family: $font-heading;
-  font-size: 28px;
   font-weight: $fw-regular;
   color: $text-secondary;
 }
 
-.pix-card-instruction {
-  margin: 0;
-  font-family: $font-heading;
+.pix-qr-wrapper {
+  padding: 10px;
+  border-radius: 12px;
+  border: 1px solid $border-brand-subtle;
+  background: #fff;
+}
+
+.pix-qr-image {
+  display: block;
+  width: 176px;
+  height: 176px;
+  object-fit: contain;
+}
+
+.pix-card-instruction,
+.pix-progress-timer {
   font-size: 14px;
+  color: $text-secondary;
+}
+
+.pix-card-instruction {
   line-height: 1.4;
   text-align: center;
-  color: $text-secondary;
 }
 
 .pix-code-box {
   width: 100%;
   padding: 10px 12px;
-  background-color: $surface-input;
+  background: $surface-input;
   border: 1px dashed $border-neutral;
   border-radius: 6px;
   overflow: hidden;
@@ -75,8 +101,7 @@
 }
 
 .pix-code-value {
-  font-family: $font-heading;
-  font-size: 13px;
+  font: 13px $font-heading;
   color: $text-brand;
 }
 
@@ -85,34 +110,34 @@
   justify-content: center;
   width: 100%;
   margin-top: 4px;
-}
 
-.pix-copy-action app-button {
-  display: block;
-  width: min(290px, 100%);
+  app-button {
+    display: block;
+    width: min(290px, 100%);
+  }
 }
 
 .pix-bottom-actions {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
   gap: 10px;
   width: min(290px, 100%);
 }
 
-.pix-simulate-confirm {
+.pix-simulate-confirm,
+.pix-refresh-btn {
   background: transparent;
-  border: none;
+  border: 0;
   color: $text-brand;
   font: $fw-medium 13px $font-heading;
   text-decoration: underline;
   cursor: pointer;
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
 }
 
 .pix-progress-group {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
   gap: 8px;
   width: 100%;
   padding-top: 6px;
@@ -123,27 +148,46 @@
   height: 6px;
   border-radius: 4px;
   border: 1px solid $clr-blue-1100;
-  background: linear-gradient(
-    90deg,
-    #07172F 0%,
-    #0E3166 54%,
-    #14448E 92%,
-    #FAFAFA 100%
-  );
+  background: $surface-brand-subtle;
+  overflow: hidden;
 }
 
-.pix-progress-timer {
-  font-family: $font-heading;
-  font-size: 14px;
-  color: $text-secondary;
+.pix-progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #07172f, #14448e);
+  transition: width 0.3s ease;
+}
+
+.pix-status-row,
+.pix-error-alert {
+  width: 100%;
+  font-size: 13px;
+  text-align: center;
+}
+
+.pix-status-row {
+  gap: 4px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: $surface-brand-tint;
+  color: $text-primary;
+
+  &.is-error {
+    background: $status-danger-bg;
+    color: $status-danger;
+  }
+}
+
+.pix-error-alert {
+  color: $status-danger;
 }
 
 .pix-toast {
-  border: none;
+  border: 0;
   margin: 0 auto 8px;
   padding: 12px 20px;
   border-radius: 12px;
-  background-color: $clr-black-700;
+  background: $clr-black-700;
   color: $clr-white-1100;
   align-items: center;
   gap: 10px;
@@ -164,7 +208,6 @@
 }
 
 .pix-toast-text {
-  font-family: $font-heading;
   font-size: 16px;
 }
 
@@ -174,11 +217,11 @@ dialog.pix-cancel-dialog {
   padding: 24px;
   border: 1px solid $border-brand-light;
   border-radius: 18px;
-  background-color: $surface-card;
+  background: $surface-card;
   color: $text-primary;
 
   &::backdrop {
-    background-color: rgba(18, 18, 18, 0.28);
+    background: rgba(18, 18, 18, 0.28);
     backdrop-filter: blur(4px);
   }
 }
@@ -188,8 +231,6 @@ dialog.pix-cancel-dialog {
 }
 
 .pix-dialog-title {
-  margin: 0;
-  font-family: $font-heading;
   font-size: 18px;
   font-weight: $fw-medium;
   color: $text-secondary;
@@ -198,7 +239,6 @@ dialog.pix-cancel-dialog {
 
 .pix-dialog-desc {
   margin: 0 0 22px;
-  font-family: $font-heading;
   font-size: 15px;
   line-height: 1.45;
   color: $text-strong;
@@ -215,21 +255,18 @@ dialog.pix-cancel-dialog {
   min-height: 44px;
   padding: 10px 16px;
   border-radius: 8px;
-  font-family: $font-heading;
-  font-size: 15px;
-  font-weight: $fw-medium;
+  font: $fw-medium 15px $font-heading;
   cursor: pointer;
-  border: none;
+  border: 0;
+  color: $clr-white-1100;
 }
 
 .pix-dialog-btn-keep {
-  background-color: $clr-blue-1100;
-  color: $clr-white-1100;
+  background: $clr-blue-1100;
 }
 
 .pix-dialog-btn-danger {
-  background-color: $clr-red-1000;
-  color: $clr-white-1100;
+  background: $clr-red-1000;
 }
 
 @media (max-width: $bp-mobile) {
@@ -251,10 +288,6 @@ dialog.pix-cancel-dialog {
     font-size: 22px;
   }
 
-  .pix-card-instruction {
-    font-size: 14px;
-  }
-
   dialog.pix-cancel-dialog {
     position: fixed;
     inset: auto 0 0 0;
@@ -263,7 +296,7 @@ dialog.pix-cancel-dialog {
     width: 100%;
     padding: 20px 20px 32px;
     border-radius: 22px 22px 0 0;
-    border: none;
+    border: 0;
   }
 
   .pix-dialog-header-box {
@@ -271,6 +304,6 @@ dialog.pix-cancel-dialog {
     padding: 10px 16px;
     margin-bottom: 16px;
     border-radius: 8px;
-    background-color: $surface-input;
+    background: $surface-input;
   }
 }

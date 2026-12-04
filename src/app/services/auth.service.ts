@@ -1,10 +1,12 @@
 import { HttpClient } from '@angular/common/http';
 import { computed, inject, Injectable, signal } from '@angular/core';
-import { of, tap } from 'rxjs';
+import { map, Observable, of, tap } from 'rxjs';
 import {
   AuthenticatedUser,
+  ForgotPasswordRequest,
   LoginRequest,
   LoginResponse,
+  ResetPasswordRequest,
   UserRegistrationResponse,
 } from '../interfaces/auth.interface';
 import {
@@ -82,6 +84,38 @@ const MOCK_GOOGLE_USER: AuthenticatedUser = {
   email: 'google.demo@example.com',
 };
 
+export const OTP_CODE_LENGTH = 6;
+export const RESET_PASSWORD_MIN_LENGTH = 9;
+export const RESET_PASSWORD_MAX_LENGTH = 18;
+
+export function normalizeAuthEmail(email: string): string {
+  return email.trim().toLowerCase();
+}
+
+export function sanitizeOtpCode(value: string): string {
+  const cleaned = value.replace(/[\u200B-\u200D\uFEFF\u00AD]/g, '').trim();
+  if (!cleaned) {
+    return '';
+  }
+
+  const standaloneSixDigits = /(?:^|\D)(\d{6})(?=\D|$)/.exec(cleaned);
+  if (standaloneSixDigits) {
+    return standaloneSixDigits[1];
+  }
+
+  const splitThreeByThree = /(?:^|\D)(\d{3})[\s\u00A0\-–—]+(\d{3})(?=\D|$)/.exec(cleaned);
+  if (splitThreeByThree) {
+    return `${splitThreeByThree[1]}${splitThreeByThree[2]}`;
+  }
+
+  const spacedSingleDigits = /(?:^|\D)((?:\d[\s\u00A0]+){5}\d)(?=\D|$)/.exec(cleaned);
+  if (spacedSingleDigits) {
+    return spacedSingleDigits[1].replace(/\D/g, '');
+  }
+
+  return cleaned.replace(/\D/g, '').slice(0, OTP_CODE_LENGTH);
+}
+
 function isAuthenticatedUser(value: unknown): value is AuthenticatedUser {
   return (
     typeof value === 'object' &&
@@ -144,6 +178,32 @@ export class AuthService {
 
   register(payload: UserRequest) {
     return this.http.post<UserRegistrationResponse>(`${this.apiBaseUrl}/users`, payload);
+  }
+
+  forgotPassword(payload: ForgotPasswordRequest): Observable<void> {
+    return this.http
+      .post(
+        `${this.apiBaseUrl}/users/forgot-password`,
+        {
+          email: normalizeAuthEmail(payload.email),
+        },
+        { responseType: 'text' },
+      )
+      .pipe(map(() => void 0));
+  }
+
+  resetPassword(payload: ResetPasswordRequest): Observable<void> {
+    return this.http
+      .patch(
+        `${this.apiBaseUrl}/users/reset-password`,
+        {
+          email: normalizeAuthEmail(payload.email),
+          code: sanitizeOtpCode(payload.code),
+          newPassword: payload.newPassword,
+        },
+        { responseType: 'text' },
+      )
+      .pipe(map(() => void 0));
   }
 
   logout() {

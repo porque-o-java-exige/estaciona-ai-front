@@ -17,6 +17,7 @@ import {
   Validators,
 } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { switchMap } from 'rxjs';
 import { PaymentGarageCard } from '../../components/molecules/payment-garage-card/payment-garage-card';
 import { PaymentCheckout } from '../../components/organisms/payment-checkout/payment-checkout';
 import { PixPaymentCard } from '../../components/organisms/pix-payment-card/pix-payment-card';
@@ -27,9 +28,12 @@ import {
   PaymentMethodType,
   VehicleResponse,
 } from '../../interfaces';
+import { PaymentResponse } from '../../interfaces/payment.interface';
+import { AuthService } from '../../services/auth.service';
 import { BookingService } from '../../services/booking.service';
 import { FeedbackService } from '../../services/feedback.service';
 import { GarageService } from '../../services/garage.service';
+import { PaymentService, sanitizeCpf } from '../../services/payment.service';
 import { VehicleService } from '../../services/vehicle.service';
 
 const bookingDateRangeValidator: ValidatorFn = (control): ValidationErrors | null => {
@@ -44,6 +48,11 @@ const bookingDateRangeValidator: ValidatorFn = (control): ValidationErrors | nul
   return Number.isFinite(startTime) && Number.isFinite(endTime) && endTime > startTime
     ? null
     : { invalidDateRange: true };
+};
+
+const cpfDigitsValidator: ValidatorFn = (control): ValidationErrors | null => {
+  const digits = sanitizeCpf(String(control.value ?? ''));
+  return digits.length === 11 ? null : { invalidCpf: true };
 };
 
 @Component({
@@ -62,9 +71,11 @@ const bookingDateRangeValidator: ValidatorFn = (control): ValidationErrors | nul
 export class PaymentPage implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
+  private readonly authService = inject(AuthService);
   private readonly bookingService = inject(BookingService);
   private readonly feedback = inject(FeedbackService);
   private readonly garageService = inject(GarageService);
+  private readonly paymentService = inject(PaymentService);
   private readonly vehicleService = inject(VehicleService);
   private readonly destroyRef = inject(DestroyRef);
 
@@ -87,7 +98,15 @@ export class PaymentPage implements OnInit {
     }),
   }, { validators: bookingDateRangeValidator });
 
+  readonly paymentForm = new FormGroup({
+    payerCpf: new FormControl('', {
+      nonNullable: true,
+      validators: [Validators.required, cpfDigitsValidator],
+    }),
+  });
+
   candidates = this.bookingService.paymentCandidates;
+  selectedBooking = this.bookingService.selectedBooking;
   selectedBookingId = this.bookingService.selectedBookingId;
   selectedBookingTotal = this.bookingService.selectedBookingTotal;
   billingMode = this.bookingService.billingMode;
@@ -106,7 +125,15 @@ export class PaymentPage implements OnInit {
   vehiclesErrorMessage = this.vehicleService.errorMessage;
   isSubmittingBooking = this.bookingService.creating;
   bookingErrorMessage = this.bookingService.errorMessage;
+  bookingsLoading = this.bookingService.loading;
   usingMockVehicles = this.vehicleService.usingMockVehicles;
+
+  currentPayment = this.paymentService.currentPayment;
+  isCreatingPayment = this.paymentService.creating;
+  isSimulatingPayment = this.paymentService.simulating;
+  isCheckingPaymentStatus = this.paymentService.checkingStatus;
+  isPollingPayment = this.paymentService.polling;
+  paymentErrorMessage = this.paymentService.errorMessage;
 
   showPixStage = signal<boolean>(false);
   isBookingCreation = signal(false);
@@ -115,12 +142,49 @@ export class PaymentPage implements OnInit {
   formErrorMessage = signal<string | null>(null);
   estimatedTotal = signal(0);
 
+  isRealApiPayment = computed(
+    () => !this.paymentService.isMockBooking(this.selectedBooking()),
+  );
+
+  activePixPayment = computed(() => {
+    const payment = this.currentPayment();
+    const bookingId = this.selectedBookingId();
+    if (!payment || !bookingId) {
+      return null;
+    }
+    return payment.bookingId === bookingId ? payment : null;
+  });
+
+  effectivePixCode = computed(() => {
+    const payment = this.activePixPayment();
+    if (payment?.qrCode) {
+      return payment.qrCode;
+    }
+    return this.isRealApiPayment() ? '' : this.pixCode();
+  });
+
+  effectiveQrCodeBase64 = computed(
+    () => this.activePixPayment()?.qrCodeBase64 ?? null,
+  );
+
+  canShowPixStage = computed(() => {
+    if (!this.showPixStage() || !this.selectedBookingId()) {
+      return false;
+    }
+    if (!this.isRealApiPayment()) {
+      return true;
+    }
+    return this.activePixPayment() !== null;
+  });
+
   selectedGarage = computed(() => {
     const garageId = this.bookingGarageId();
     return garageId ? this.garageService.findGarageById(garageId) : null;
   });
+
   paymentAmount = computed(
     () =>
+      this.activePixPayment()?.totalAmount ??
       this.createdBookingTotal() ??
       this.selectedBookingTotal() ??
       this.finalTotal(),
@@ -128,6 +192,7 @@ export class PaymentPage implements OnInit {
 
   readonly weekDays = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sab'];
   readonly calendarDays = Array.from({ length: 31 }, (_, idx) => idx + 1);
+
   private readonly defaultVehicleEffect = effect(() => {
     const vehicle = this.vehicleService.vehicles()[0];
     if (vehicle && !this.bookingForm.controls.vehicleId.value) {
@@ -138,18 +203,34 @@ export class PaymentPage implements OnInit {
     }
   });
 
+  private readonly syncRealPaymentMethodEffect = effect(() => {
+    if (this.isRealApiPayment() && this.paymentMethod() !== 'pix') {
+      this.bookingService.setPaymentMethod('pix');
+    }
+  });
+
   payButtonVariant = computed(() =>
-    this.paymentMethod() === 'pix' ? 'payment' : 'card'
+    this.paymentMethod() === 'pix' ? 'payment' : 'card',
   );
 
   payButtonText = computed(
-    () => `Pagar R$${this.formatCurrency(this.paymentAmount())}`
+    () => `Pagar R$${this.formatCurrency(this.paymentAmount())}`,
   );
 
   ngOnInit(): void {
+    this.destroyRef.onDestroy(() => {
+      this.paymentService.stopPolling();
+    });
+
+    if (this.authService.authMode() === 'api') {
+      this.bookingService.loadBookings();
+    }
+
     if (this.router.url.includes('/payment/pix')) {
       this.bookingService.setPaymentMethod('pix');
-      this.showPixStage.set(true);
+      if (!this.isRealApiPayment() || this.activePixPayment() !== null) {
+        this.showPixStage.set(true);
+      }
     }
 
     this.bookingForm.valueChanges
@@ -183,9 +264,20 @@ export class PaymentPage implements OnInit {
           }
         }
 
+        const paymentId = params.get('paymentId');
+        if (
+          paymentId &&
+          !this.authService.isMockSession() &&
+          !paymentId.startsWith('mock-')
+        ) {
+          this.loadExistingPayment(paymentId);
+        }
+
         if (params.get('pix') === 'true') {
           this.bookingService.setPaymentMethod('pix');
-          this.showPixStage.set(true);
+          if (!this.isRealApiPayment() || this.activePixPayment() !== null) {
+            this.showPixStage.set(true);
+          }
         }
       });
   }
@@ -194,6 +286,7 @@ export class PaymentPage implements OnInit {
     value.toFixed(2).replace('.', ',');
 
   onSelectCandidate = (id: string): void => {
+    this.paymentService.clearError();
     this.bookingService.selectBooking(id);
   };
 
@@ -214,6 +307,9 @@ export class PaymentPage implements OnInit {
   };
 
   onSelectPaymentMethod = (method: PaymentMethodType): void => {
+    if (this.isRealApiPayment() && method !== 'pix') {
+      return;
+    }
     this.bookingService.setPaymentMethod(method);
   };
 
@@ -222,33 +318,254 @@ export class PaymentPage implements OnInit {
   };
 
   onSubmitPayment = (): void => {
-    if (this.paymentMethod() === 'pix') {
-      if (!this.bookingService.selectedBooking()) {
-        this.feedback.showError('Selecione uma reserva pendente para pagar.');
-        return;
-      }
-      this.showPixStage.set(true);
+    const selectedBooking = this.bookingService.selectedBooking();
+    if (!selectedBooking) {
+      this.feedback.showError('Selecione uma reserva pendente para pagar.');
       return;
     }
 
-    if (!this.recordPayment()) {
+    if (!this.isRealApiPayment()) {
+      if (this.paymentMethod() === 'pix') {
+        this.showPixStage.set(true);
+        return;
+      }
+
+      if (!this.recordPayment()) {
+        return;
+      }
+      void this.router.navigate(['/booking']);
       return;
     }
-    this.router.navigate(['/booking']);
+
+    const request = this.buildRealPaymentRequest(selectedBooking.id);
+    if (!request) {
+      return;
+    }
+
+    this.paymentService
+      .createPayment(request)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (payment) => {
+          if (this.paymentService.isApprovedStatus(payment.status)) {
+            this.handleRealPaymentApproved(payment);
+            return;
+          }
+          this.showPixStage.set(true);
+          this.startPaymentPolling(payment.id);
+        },
+        error: () => {
+          this.feedback.showError(
+            this.paymentService.errorMessage() ??
+              'Não foi possível gerar o pagamento Pix.',
+          );
+        },
+      });
+  };
+
+  onSimulateDirectPayment = (): void => {
+    const selectedBooking = this.bookingService.selectedBooking();
+    if (!selectedBooking) {
+      this.feedback.showError('Selecione uma reserva pendente para pagar.');
+      return;
+    }
+
+    if (!this.isRealApiPayment()) {
+      if (this.recordPayment()) {
+        void this.router.navigate(['/booking']);
+      }
+      return;
+    }
+
+    const request = this.buildRealPaymentRequest(selectedBooking.id);
+    if (!request) {
+      return;
+    }
+
+    this.paymentService
+      .createPayment(request)
+      .pipe(
+        switchMap((payment) =>
+          this.paymentService.isApprovedStatus(payment.status)
+            ? [payment]
+            : this.paymentService.simulateApproval(payment.id),
+        ),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe({
+        next: (payment) => {
+          this.handleRealPaymentApproved(payment);
+        },
+        error: () => {
+          this.feedback.showError(
+            this.paymentService.errorMessage() ??
+              'Não foi possível simular a aprovação do pagamento.',
+          );
+        },
+      });
   };
 
   onConfirmPixPayment = (): void => {
-    if (this.recordPayment()) {
-      this.router.navigate(['/booking']);
+    if (!this.isRealApiPayment()) {
+      if (this.recordPayment()) {
+        void this.router.navigate(['/booking']);
+      }
+      return;
     }
+
+    const payment = this.activePixPayment();
+    if (!payment) {
+      this.feedback.showError('Nenhum pagamento Pix ativo para confirmar.');
+      return;
+    }
+
+    this.paymentService
+      .simulateApproval(payment.id)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (approvedPayment) => {
+          this.handleRealPaymentApproved(approvedPayment);
+        },
+        error: () => {
+          this.feedback.showError(
+            this.paymentService.errorMessage() ??
+              'Não foi possível simular a aprovação deste Pix.',
+          );
+        },
+      });
+  };
+
+  onRefreshPixStatus = (): void => {
+    if (!this.isRealApiPayment()) {
+      return;
+    }
+
+    const payment = this.activePixPayment();
+    if (!payment) {
+      return;
+    }
+
+    this.paymentService
+      .getPaymentById(payment.id)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (updated) => {
+          if (this.paymentService.isApprovedStatus(updated.status)) {
+            this.handleRealPaymentApproved(updated);
+          } else if (
+            updated.status === 'REJECTED' ||
+            updated.status === 'CANCELLED'
+          ) {
+            this.paymentService.stopPolling();
+            this.feedback.showError(
+              'Pagamento não aprovado ou cancelado. Tente novamente.',
+            );
+          }
+        },
+        error: () => {
+          this.feedback.showError(
+            this.paymentService.errorMessage() ??
+              'Não foi possível consultar o status do pagamento.',
+          );
+        },
+      });
   };
 
   onCancelPix = (): void => {
+    this.paymentService.clearCurrentPayment();
     this.showPixStage.set(false);
     if (this.router.url.includes('/payment/pix')) {
-      this.router.navigate(['/payment']);
+      void this.router.navigate(['/payment']);
     }
   };
+
+  private buildRealPaymentRequest(bookingId: string) {
+    if (this.paymentForm.invalid) {
+      this.paymentForm.markAllAsTouched();
+      this.feedback.showError('Informe um CPF válido com 11 dígitos.');
+      return null;
+    }
+
+    const payerEmail =
+      this.authService.authenticatedUser()?.email ||
+      this.authService.currentUser().email;
+
+    return {
+      bookingId,
+      paymentMethod: 'PIX' as const,
+      payerEmail,
+      payerCpf: sanitizeCpf(this.paymentForm.controls.payerCpf.value),
+    };
+  }
+
+  private loadExistingPayment(paymentId: string): void {
+    this.paymentService
+      .getPaymentById(paymentId)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (payment) => {
+          if (this.paymentService.isApprovedStatus(payment.status)) {
+            this.handleRealPaymentApproved(payment);
+            return;
+          }
+          this.bookingService.setPaymentMethod('pix');
+          this.showPixStage.set(true);
+          if (!this.paymentService.isTerminalStatus(payment.status)) {
+            this.startPaymentPolling(payment.id);
+          }
+        },
+        error: () => {
+          this.feedback.showError(
+            this.paymentService.errorMessage() ??
+              'Não foi possível carregar o pagamento Pix.',
+          );
+        },
+      });
+  }
+
+  private startPaymentPolling(paymentId: string): void {
+    this.paymentService
+      .pollPaymentStatus(paymentId)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (payment) => {
+          if (this.paymentService.isApprovedStatus(payment.status)) {
+            this.handleRealPaymentApproved(payment);
+          } else if (
+            payment.status === 'REJECTED' ||
+            payment.status === 'CANCELLED'
+          ) {
+            this.feedback.showError(
+              'Pagamento não aprovado ou cancelado. Tente novamente.',
+            );
+          }
+        },
+        error: () => {
+          this.feedback.showError(
+            this.paymentService.errorMessage() ??
+              'Erro ao verificar o status do pagamento Pix.',
+          );
+        },
+      });
+  }
+
+  private handleRealPaymentApproved(payment: PaymentResponse): void {
+    this.paymentService.stopPolling();
+    if (
+      payment.bookingId &&
+      this.bookingService.selectedBookingId() !== payment.bookingId
+    ) {
+      this.bookingService.selectBooking(payment.bookingId);
+    }
+    this.bookingService.markSelectedBookingPaid();
+    this.bookingService.loadBookings();
+    this.showPixStage.set(false);
+    this.paymentService.clearCurrentPayment();
+    this.feedback.showSuccess(
+      'Pagamento confirmado! Sua reserva foi aprovada.',
+    );
+    void this.router.navigate(['/booking']);
+  }
 
   private recordPayment = (): boolean => {
     const result = this.bookingService.markSelectedBookingPaid();

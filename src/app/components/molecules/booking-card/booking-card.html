@@ -1,9 +1,12 @@
 <article
   class="booking-card"
-  [attr.aria-label]="'Reserva em ' + booking().address">
+  [attr.aria-label]="'Reserva em ' + titleText()">
   <div class="booking-card-top" [class]="headerToneClass()">
     <div class="booking-card-location">
-      <h3 class="booking-card-title">{{ booking().address }}</h3>
+      <h3 class="booking-card-title">{{ titleText() }}</h3>
+      @if (addressSubtitle()) {
+        <p class="booking-card-address">{{ addressSubtitle() }}</p>
+      }
       <p class="booking-card-datetime">{{ booking().dateTimeRange }}</p>
     </div>
 
@@ -21,8 +24,8 @@
       </div>
 
       <div class="booking-card-spot-info">
-        <span class="booking-card-spot-label">Vaga reservada</span>
-        <strong class="booking-card-spot-code">{{ booking().spotCode }}</strong>
+        <span class="booking-card-spot-label">{{ spotLabel() }}</span>
+        <strong class="booking-card-spot-code">{{ spotValue() }}</strong>
       </div>
     </div>
 
@@ -38,14 +41,15 @@
 
   <div class="booking-card-actions">
     <a
-      routerLink="/chat"
+      [routerLink]="['/chat']"
+      [queryParams]="{ bookingId: booking().id }"
       class="booking-action-btn booking-action-chat"
       aria-label="Conversar sobre esta reserva">
       <app-icon name="chat" [size]="16"></app-icon>
       Conversar
     </a>
 
-    @if (booking().paymentStatus === 'Pendente') {
+    @if (canPay()) {
       <a
         [routerLink]="['/payment']"
         [queryParams]="{ bookingId: booking().id }"
@@ -54,12 +58,23 @@
         Pagar agora
       </a>
     }
+    @if (canReview()) {
+      <button
+        type="button"
+        class="booking-action-btn booking-action-review"
+        (click)="reviewRequested.emit(booking())">
+        {{ reviewButtonLabel() }}
+      </button>
+    } @else if (booking().reviewed) {
+      <span class="booking-reviewed-tag">Avaliada</span>
+    }
     @if (canCancel()) {
       <button
         type="button"
         class="booking-action-btn booking-action-cancel"
+        [disabled]="cancelling()"
         (click)="cancelRequested.emit(booking().id)">
-        Cancelar
+        {{ cancelling() ? 'Cancelando...' : 'Cancelar' }}
       </button>
     }
   </div>

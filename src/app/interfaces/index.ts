@@ -1,5 +1,6 @@
 export * from './booking.interface';
 export * from './auth.interface';
+export * from './chat.interface';
 export * from './country.interface';
 export * from './garage.interface';
 export * from './search-result-item.interface';

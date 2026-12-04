@@ -1,5 +1,5 @@
-<div class="payment-page" [class.is-pix-stage]="showPixStage()">
-  <header class="payment-header" [class.is-pix-stage]="showPixStage()">
+<div class="payment-page" [class.is-pix-stage]="canShowPixStage()">
+  <header class="payment-header" [class.is-pix-stage]="canShowPixStage()">
     <div class="payment-title-row">
       <a
         [routerLink]="showPixStage() ? '/payment' : '/home'"
@@ -8,7 +8,7 @@
         aria-label="Voltar">
         <img src="assets/icons/svg/chevron-left-icon.svg" alt="" aria-hidden="true" />
       </a>
-      @if (!showPixStage()) {
+      @if (!canShowPixStage()) {
         <h1 class="payment-title">
           {{ isBookingCreation() ? 'Nova reserva' : 'Pagamento' }}
         </h1>
@@ -16,13 +16,21 @@
     </div>
   </header>
 
-  @if (showPixStage() && selectedBookingId()) {
+  @if (canShowPixStage()) {
     <div class="payment-pix-stage">
       <app-pix-payment-card
         [amount]="paymentAmount()"
-        [pixCode]="pixCode()"
+        [pixCode]="effectivePixCode()"
+        [qrCodeBase64]="effectiveQrCodeBase64()"
+        [paymentStatus]="activePixPayment()?.status ?? null"
+        [isRealApiPayment]="isRealApiPayment()"
+        [isPolling]="isPollingPayment()"
+        [isSimulating]="isSimulatingPayment()"
+        [isCheckingStatus]="isCheckingPaymentStatus()"
+        [errorMessage]="paymentErrorMessage()"
         (paymentConfirmed)="onConfirmPixPayment()"
-        (cancelConfirmed)="onCancelPix()">
+        (cancelConfirmed)="onCancelPix()"
+        (statusRefreshRequested)="onRefreshPixStatus()">
       </app-pix-payment-card>
     </div>
   } @else if (isBookingCreation()) {
@@ -124,6 +132,11 @@
         {{ isSubmittingBooking() ? 'Criando reserva...' : 'Continuar para pagamento' }}
       </button>
     </form>
+  } @else if (bookingsLoading() && candidates().length === 0) {
+    <section class="payment-empty-state" role="status">
+      <h2>Carregando reservas pendentes...</h2>
+      <p>Aguarde enquanto buscamos suas reservas disponíveis para pagamento.</p>
+    </section>
   } @else if (candidates().length > 0) {
     <div class="payment-layout">
       <section class="payment-candidates-grid" aria-label="Garagens para pagamento">
@@ -152,13 +165,19 @@
           [bookingTotal]="selectedBookingTotal()"
           [payButtonVariant]="payButtonVariant()"
           [payButtonText]="payButtonText()"
+          [isRealApiPayment]="isRealApiPayment()"
+          [isSubmitting]="isCreatingPayment()"
+          [isSimulating]="isSimulatingPayment()"
+          [errorMessage]="paymentErrorMessage()"
+          [cpfControl]="paymentForm.controls.payerCpf"
           (billingModeChange)="onSetBillingMode($event)"
           (calendarDayToggled)="onToggleDay($event)"
           (reserveSpot)="onReserveSpot()"
           (hoursDecrement)="onDecrementHours()"
           (hoursIncrement)="onIncrementHours()"
           (paymentMethodChange)="onSelectPaymentMethod($event)"
-          (paymentSubmitted)="onSubmitPayment()">
+          (paymentSubmitted)="onSubmitPayment()"
+          (simulatePaymentSubmitted)="onSimulateDirectPayment()">
         </app-payment-checkout>
       } @else {
         <p class="payment-selection-prompt">Selecione uma reserva pendente para continuar.</p>

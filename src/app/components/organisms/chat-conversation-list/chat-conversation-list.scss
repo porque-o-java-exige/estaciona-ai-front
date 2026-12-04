@@ -149,6 +149,62 @@
   white-space: nowrap;
 }
 
+.pane-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 36px 24px;
+  text-align: center;
+}
+
+.pane-state-text {
+  margin: 0;
+  font-family: $font-heading;
+  font-size: 14px;
+  line-height: 1.5;
+  color: $text-muted;
+}
+
+.pane-state-error,
+.pane-inline-error {
+  color: $status-danger;
+}
+
+.pane-retry-btn {
+  padding: 8px 16px;
+  border: 1px solid $border-brand-light;
+  border-radius: 999px;
+  background: $surface-card;
+  font-family: $font-heading;
+  font-size: 13px;
+  font-weight: $fw-bold;
+  color: $clr-blue-1000;
+  cursor: pointer;
+}
+
+.pane-inline-error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 16px;
+  border-bottom: 1px solid $border-brand-light;
+  font-family: $font-heading;
+  font-size: 12px;
+}
+
+.pane-retry-link {
+  border: 0;
+  background: transparent;
+  font-family: $font-heading;
+  font-size: 12px;
+  font-weight: $fw-bold;
+  color: $clr-blue-1000;
+  cursor: pointer;
+}
+
 @media (max-width: $bp-mobile) {
   :host {
     width: 100%;

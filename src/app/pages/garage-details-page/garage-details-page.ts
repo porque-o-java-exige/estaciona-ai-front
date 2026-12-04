@@ -9,6 +9,7 @@ import {
   from,
   map,
   of,
+  switchMap,
   toArray,
 } from 'rxjs';
 import { Button } from '../../components/atoms/button/button';
@@ -19,7 +20,9 @@ import {
 import { GarageDetails } from '../../components/organisms/garage-details/garage-details';
 import { Footer } from '../../components/organisms/footer/footer';
 import { BillingMode, BookingRequest, BookingType } from '../../interfaces';
+import { AuthService } from '../../services/auth.service';
 import { BookingService } from '../../services/booking.service';
+import { ChatService } from '../../services/chat.service';
 import { FeedbackService } from '../../services/feedback.service';
 import { GarageService } from '../../services/garage.service';
 import { VehicleService } from '../../services/vehicle.service';
@@ -46,8 +49,10 @@ export class GarageDetailsPage implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly viewportScroller = inject(ViewportScroller);
+  private readonly authService = inject(AuthService);
   private readonly garageService = inject(GarageService);
   private readonly bookingService = inject(BookingService);
+  private readonly chatService = inject(ChatService);
   private readonly vehicleService = inject(VehicleService);
   private readonly feedback = inject(FeedbackService);
 
@@ -107,8 +112,25 @@ export class GarageDetailsPage implements OnInit {
   }
 
   onOpenChat = (): void => {
-    this.router.navigate(['/chat'], {
-      queryParams: { garageId: this.garage().id },
+    const garageId = this.garage().id;
+    if (this.authService.isMockSession()) {
+      void this.router.navigate(['/chat'], {
+        queryParams: { garageId },
+      });
+      return;
+    }
+
+    this.bookingService.findBookingForGarage(garageId).subscribe((booking) => {
+      if (booking) {
+        void this.router.navigate(['/chat'], {
+          queryParams: { bookingId: booking.id },
+        });
+        return;
+      }
+
+      this.feedback.showError(
+        'Faça uma reserva nesta garagem para iniciar uma conversa com o proprietário.',
+      );
     });
   };
 
@@ -147,6 +169,22 @@ export class GarageDetailsPage implements OnInit {
       .pipe(
         concatMap(({ request, total }) =>
           this.bookingService.createBooking(request, total, useMockData).pipe(
+            switchMap((createdBooking) => {
+              if (
+                useMockData ||
+                this.authService.isMockSession() ||
+                createdBooking.bookingId.startsWith('mock-booking-')
+              ) {
+                return of(createdBooking);
+              }
+
+              return this.chatService
+                .openRoomForBooking(createdBooking.bookingId, { selectRoom: false })
+                .pipe(
+                  catchError(() => of(null)),
+                  map(() => createdBooking),
+                );
+            }),
             map((): BookingCreationResult => ({ success: true })),
             catchError(() =>
               of<BookingCreationResult>({

@@ -68,8 +68,10 @@ export const DEFAULT_MAP_COORDS: Coordinates = {
 export const DEFAULT_MAP_FILTERS: GarageSearchFilters = {
   nearMeOnly: true,
   maxPricePerHour: null,
-  maxRadiusKm: 10,
+  maxRadiusKm: 2,
 };
+
+export const FALLBACK_EXPANDED_RADIUS_KM = 10;
 
 function calculateHaversineKm(from: Coordinates, to: Coordinates): number {
   const earthRadiusKm = 6371;
@@ -722,10 +724,17 @@ export class GarageService {
         };
         this.userLocation.set(currentCoords);
         this.searchCenter.set(currentCoords);
+        const initialRadius = this.mapFilters().maxRadiusKm;
+        const autoExpandRadiusKm =
+          initialRadius < FALLBACK_EXPANDED_RADIUS_KM
+            ? FALLBACK_EXPANDED_RADIUS_KM
+            : undefined;
         this.fetchNearbyGarages(
           currentCoords.latitude,
           currentCoords.longitude,
-          this.mapFilters().maxRadiusKm,
+          initialRadius,
+          false,
+          autoExpandRadiusKm,
         );
       },
       () => this.loadAllGarages(),
@@ -818,6 +827,7 @@ export class GarageService {
     lng: number,
     radiusKm: number = this.mapFilters().maxRadiusKm,
     fallbackToMocksOnEmpty = true,
+    autoExpandRadiusKm?: number,
   ): void {
     this.nearbyRequestSub?.unsubscribe();
     const params = new HttpParams()
@@ -834,6 +844,14 @@ export class GarageService {
           this.nearbyPage.set(page);
           const nearbyGarages = page.content ?? [];
           if (nearbyGarages.length === 0) {
+            if (autoExpandRadiusKm !== undefined && autoExpandRadiusKm > radiusKm) {
+              this.mapFilters.update((prev) => ({
+                ...prev,
+                maxRadiusKm: autoExpandRadiusKm,
+              }));
+              this.fetchNearbyGarages(lat, lng, autoExpandRadiusKm, false);
+              return;
+            }
             if (fallbackToMocksOnEmpty) {
               this.useMockGarageList();
             } else {

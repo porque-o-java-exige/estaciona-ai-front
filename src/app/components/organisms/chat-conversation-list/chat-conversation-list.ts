@@ -12,7 +12,10 @@ import { ChatConversation } from '../../../interfaces/chat.interface';
 })
 export class ChatConversationList {
   conversations = input.required<readonly ChatConversation[]>();
-  activeConversationId = input.required<string>();
+  activeConversationId = input<string | null>(null);
+  loading = input<boolean>(false);
+  errorMessage = input<string | null>(null);
 
   conversationSelected = output<string>();
+  retry = output<void>();
 }

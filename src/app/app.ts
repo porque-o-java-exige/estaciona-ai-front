@@ -33,7 +33,8 @@ export class App {
     return (
       url.startsWith('/sign-in') ||
       url.startsWith('/sign-up') ||
-      url.startsWith('/login')
+      url.startsWith('/login') ||
+      url.startsWith('/forgot-password')
     );
   });
 

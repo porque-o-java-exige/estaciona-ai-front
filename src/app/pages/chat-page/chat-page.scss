@@ -20,7 +20,30 @@
   background: $surface-page;
 }
 
+.chat-empty-pane {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: $surface-page;
+}
+
+.chat-empty-pane-text {
+  max-width: 360px;
+  margin: 0;
+  font-family: $font-heading;
+  font-size: 14px;
+  line-height: 1.5;
+  text-align: center;
+  color: $text-muted;
+}
+
 @media (max-width: $bp-mobile) {
+  .chat-empty-pane {
+    display: none;
+  }
   :host {
     display: block;
     height: auto;

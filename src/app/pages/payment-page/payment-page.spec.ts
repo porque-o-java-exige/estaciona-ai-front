@@ -1,30 +1,45 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
-import { provideRouter } from '@angular/router';
-import { Router } from '@angular/router';
+import {
+  HttpTestingController,
+  provideHttpClientTesting,
+} from '@angular/common/http/testing';
+import { provideRouter, Router } from '@angular/router';
 import { vi } from 'vitest';
 import { PaymentPage } from './payment-page';
 import { BookingService } from '../../services/booking.service';
 import { GarageService } from '../../services/garage.service';
 import { AuthService } from '../../services/auth.service';
+import { PaymentService } from '../../services/payment.service';
 import { VehicleService } from '../../services/vehicle.service';
 
 describe('PaymentPage', () => {
   let component: PaymentPage;
   let fixture: ComponentFixture<PaymentPage>;
+  let httpTesting: HttpTestingController;
+  const baseUrl =
+    'https://estaciona-ai-app-dweefuc2eqckdwfn.brazilsouth-01.azurewebsites.net';
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [PaymentPage],
-      providers: [provideHttpClient(), provideRouter([])],
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideRouter([]),
+      ],
     }).compileComponents();
 
+    httpTesting = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(PaymentPage);
     component = fixture.componentInstance;
     fixture.detectChanges();
   });
 
   afterEach(() => {
+    TestBed.inject(PaymentService).clearCurrentPayment();
+    vi.useRealTimers();
+    httpTesting.verify();
     TestBed.inject(AuthService).clearSession();
   });
 
@@ -160,6 +175,88 @@ describe('PaymentPage', () => {
         },
       },
     );
+  });
+
+  it('creates a real API Pix payment, opens Pix stage, and confirms via simulate-approval', () => {
+    const bookings = TestBed.inject(BookingService);
+    const router = TestBed.inject(Router);
+    const navigate = vi.spyOn(router, 'navigate').mockResolvedValue(true);
+
+    bookings.bookings.set([
+      {
+        id: '9b07e730-23e1-47b4-a20e-f667b0961309',
+        garageId: 'a1111111-1111-4111-a111-111111111111',
+        garageName: 'Garagem Real Paulista',
+        address: 'Av. Paulista, 1000',
+        dateTimeRange: '04/12 · 10:00–12:00',
+        spotCode: 'Veículo 1234',
+        status: 'Em andamento',
+        paymentStatus: 'Pendente',
+        totalAmount: 48,
+        distanceMeters: '120m',
+        billingLabel: 'Hora',
+        imageUrl: 'assets/images/png/garage-interior.png',
+        apiStatus: 'PENDING',
+      },
+    ]);
+    bookings.selectBooking('9b07e730-23e1-47b4-a20e-f667b0961309');
+    fixture.detectChanges();
+
+    expect(component.isRealApiPayment()).toBe(true);
+    expect(component.paymentMethod()).toBe('pix');
+
+    component.onSubmitPayment();
+    httpTesting.expectNone(`${baseUrl}/payments`);
+
+    component.paymentForm.controls.payerCpf.setValue('191.028.300-05');
+    component.onSubmitPayment();
+
+    const createReq = httpTesting.expectOne(`${baseUrl}/payments`);
+    expect(createReq.request.method).toBe('POST');
+    expect(createReq.request.body).toMatchObject({
+      bookingId: '9b07e730-23e1-47b4-a20e-f667b0961309',
+      paymentMethod: 'PIX',
+      payerCpf: '19102830005',
+    });
+
+    createReq.flush({
+      id: '1c07e730-23e1-47b4-a20e-f667b0961999',
+      bookingId: '9b07e730-23e1-47b4-a20e-f667b0961309',
+      paymentMethod: 'PIX',
+      status: 'PENDING',
+      totalAmount: 48,
+      platformFee: 4.8,
+      ownerNetAmount: 43.2,
+      qrCode: '00020126580014BR.GOV.BCB.PIX.REAL',
+      qrCodeBase64: 'iVBORw0KGgoAAAANSUhEUgAA',
+    });
+
+    expect(component.canShowPixStage()).toBe(true);
+    expect(component.effectivePixCode()).toBe('00020126580014BR.GOV.BCB.PIX.REAL');
+    expect(component.effectiveQrCodeBase64()).toBe('iVBORw0KGgoAAAANSUhEUgAA');
+
+    component.onConfirmPixPayment();
+    const simulateReq = httpTesting.expectOne(
+      `${baseUrl}/payments/1c07e730-23e1-47b4-a20e-f667b0961999/simulate-approval`,
+    );
+    expect(simulateReq.request.method).toBe('POST');
+    simulateReq.flush({
+      id: '1c07e730-23e1-47b4-a20e-f667b0961999',
+      bookingId: '9b07e730-23e1-47b4-a20e-f667b0961309',
+      paymentMethod: 'PIX',
+      status: 'APPROVED',
+      totalAmount: 48,
+      platformFee: 4.8,
+      ownerNetAmount: 43.2,
+      qrCode: '00020126580014BR.GOV.BCB.PIX.REAL',
+      qrCodeBase64: null,
+    });
+
+    const reloadReq = httpTesting.expectOne(`${baseUrl}/bookings`);
+    expect(reloadReq.request.method).toBe('GET');
+    reloadReq.flush([]);
+
+    expect(navigate).toHaveBeenCalledWith(['/booking']);
   });
 });
 

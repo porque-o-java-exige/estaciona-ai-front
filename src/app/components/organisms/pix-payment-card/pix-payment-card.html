@@ -8,7 +8,7 @@
     role="status"
     aria-live="polite">
     <img class="pix-toast-check" src="assets/icons/svg/check-circle-icon.svg" alt="" aria-hidden="true" />
-    <span class="pix-toast-text">Codigo pix copiado com sucesso</span>
+    <span class="pix-toast-text">Código Pix copiado com sucesso</span>
   </div>
 
   <div class="pix-card">
@@ -17,8 +17,21 @@
       <p class="pix-card-amount">R${{ formattedAmount() }}</p>
     </div>
 
+    @if (qrCodeImageSrc(); as qrSrc) {
+      <div class="pix-qr-wrapper">
+        <img
+          class="pix-qr-image"
+          [src]="qrSrc"
+          alt="QR Code para pagamento via Pix" />
+      </div>
+    }
+
     <p class="pix-card-instruction">
-      copie e cole o codigo para pagar<br />com o seu banco pelo app.
+      {{
+        qrCodeImageSrc()
+          ? 'Escaneie o QR Code ou copie e cole o código no app do seu banco.'
+          : 'Copie e cole o código para pagar com o seu banco pelo app.'
+      }}
     </p>
 
     <div class="pix-code-box">
@@ -26,14 +39,45 @@
     </div>
 
     <div class="pix-progress-group">
-      <div class="pix-progress-bar" aria-hidden="true"></div>
-      <span class="pix-progress-timer">expira em 10:00</span>
+      <div class="pix-progress-bar" aria-hidden="true">
+        <div
+          class="pix-progress-fill"
+          [style.width.%]="progressPercent()">
+        </div>
+      </div>
+      <span class="pix-progress-timer">
+        {{ isExpired() ? 'Código expirado' : 'expira em ' + formattedTimer() }}
+      </span>
     </div>
+
+    @if (statusMessage(); as statusText) {
+      <div
+        class="pix-status-row"
+        [class.is-error]="isTerminalFailure()"
+        role="status"
+        aria-live="polite">
+        <span>{{ statusText }}</span>
+        @if (!isTerminalFailure()) {
+          <button
+            type="button"
+            class="pix-refresh-btn"
+            [disabled]="isCheckingStatus() || isSimulating()"
+            (click)="statusRefreshRequested.emit()">
+            {{ isCheckingStatus() ? 'Verificando...' : 'Verificar agora' }}
+          </button>
+        }
+      </div>
+    }
+
+    @if (errorMessage(); as errorText) {
+      <p class="pix-error-alert" role="alert">{{ errorText }}</p>
+    }
 
     <div class="pix-copy-action">
       <app-button
         variant="pix-copy"
-        text="Copiar codigo pix"
+        text="Copiar código Pix"
+        [isDisabled]="!pixCode()"
         (click)="onCopyPixCode()">
       </app-button>
     </div>
@@ -42,15 +86,16 @@
   <div class="pix-bottom-actions">
     <app-button
       variant="pix-cancel"
-      text="Cancelar pagamento por pix ?"
+      text="Cancelar pagamento por Pix?"
       (click)="onOpenCancelModal()">
     </app-button>
 
     <button
       type="button"
       class="pix-simulate-confirm"
+      [disabled]="isSimulating()"
       (click)="paymentConfirmed.emit()">
-      Confirmar pagamento
+      {{ confirmButtonLabel() }}
     </button>
   </div>
 
@@ -62,11 +107,11 @@
     (close)="onDialogClose()">
     <div class="pix-dialog-header-box">
       <h3 id="cancel-pix-title" class="pix-dialog-title">
-        Cancelar pagamento por pix ?
+        Cancelar pagamento por Pix?
       </h3>
     </div>
     <p class="pix-dialog-desc">
-      Estamos quase fazendo seu pagamento pelo pix. Se você cancelar, você pode começar de novo e escolher outro metódo de pagamento
+      Estamos quase concluindo seu pagamento pelo Pix. Se você cancelar, poderá começar de novo e escolher outra opção.
     </p>
     <form method="dialog" class="pix-dialog-actions">
       <button
@@ -74,7 +119,7 @@
         value="keep"
         autofocus
         class="pix-dialog-btn pix-dialog-btn-keep">
-        Continuar com pix
+        Continuar com Pix
       </button>
       <button
         type="submit"
