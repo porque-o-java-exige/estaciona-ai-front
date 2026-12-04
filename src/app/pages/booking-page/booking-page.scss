@@ -31,6 +31,9 @@
 
 .booking-title-row, .booking-alert { justify-content: space-between; }
 .booking-mobile-back { display: none; }
+.booking-header .header-chevron-link {
+  display: none;
+}
 
 .booking-title { margin: 0; font-size: 20px; font-weight: $fw-bold; line-height: 1.25; color: $text-strong; }
 

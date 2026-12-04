@@ -2,9 +2,9 @@
   <header class="payment-header" [class.is-pix-stage]="canShowPixStage()">
     <div class="payment-title-row">
       <a
-        [routerLink]="canShowPixStage() ? '/payment' : '/home'"
-        (click)="canShowPixStage() ? onCancelPix() : null"
-        class="payment-back-link back-button"
+        [routerLink]="showPixStage() ? '/payment' : '/home'"
+        (click)="showPixStage() ? onCancelPix() : null"
+        class="payment-back-link header-chevron-link"
         aria-label="Voltar">
         <img src="assets/icons/svg/chevron-left-icon.svg" alt="" aria-hidden="true" />
       </a>

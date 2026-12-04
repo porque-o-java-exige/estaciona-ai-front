@@ -250,6 +250,53 @@
     overflow-y: visible;
     padding-right: 0;
     flex: none;
+
+    ::ng-deep app-garage-card {
+      height: auto;
+      min-height: 0;
+      max-height: none;
+
+      .garage-card {
+        flex-direction: row;
+        align-items: center;
+        height: auto;
+        min-height: 80px;
+        gap: 12px;
+        padding: 10px 12px;
+        border: 1px solid $border-brand;
+        border-radius: 12px;
+        background-color: $surface-card;
+        box-shadow: 0 8px 24px rgba(18, 18, 18, 0.18);
+      }
+
+      app-image,
+      .garage-card-image,
+      .garage-card-media,
+      .card-image,
+      > * > img:first-child {
+        width: 58px !important;
+        min-width: 58px;
+        height: 58px !important;
+        min-height: 58px;
+        max-height: 58px;
+        flex: 0 0 58px;
+        border-radius: 8px;
+      }
+
+      .garage-card-content {
+        justify-content: center;
+        gap: 3px;
+        padding: 0;
+      }
+
+      .garage-card-header {
+        align-items: center;
+      }
+
+      .garage-card-title {
+        font-size: 14px;
+      }
+    }
   }
 }
 

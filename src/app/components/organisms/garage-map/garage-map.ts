@@ -351,7 +351,7 @@ export class GarageMap implements AfterViewInit, OnDestroy {
       const isSelected = garage.id === selectedId;
       const size = isSelected ? 40 : 32;
       const icon = L.icon({
-        iconUrl: 'assets/icons/png/location-pin-icon.png',
+        iconUrl: 'assets/icons/svg/main-pin-icon.svg',
         iconSize: [size, size],
         iconAnchor: [size / 2, size],
       });

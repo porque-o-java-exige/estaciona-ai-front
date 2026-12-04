@@ -163,8 +163,10 @@ button {
   border-radius: 10px;
   box-sizing: border-box;
   background-color: transparent;
+  transition: all 0.1s ease-in-out;
 
   &:hover {
+    scale: 1.05;
     background-color: $clr-primary-100;
   }
 
