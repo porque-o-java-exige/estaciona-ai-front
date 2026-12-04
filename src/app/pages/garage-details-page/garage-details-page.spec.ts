@@ -10,6 +10,8 @@ import { vi } from 'vitest';
 import { GarageDetailsPage } from './garage-details-page';
 import { AuthService } from '../../services/auth.service';
 import { BookingService } from '../../services/booking.service';
+import { ChatService } from '../../services/chat.service';
+import { FeedbackService } from '../../services/feedback.service';
 import { GarageService } from '../../services/garage.service';
 import { VehicleService } from '../../services/vehicle.service';
 
@@ -161,6 +163,129 @@ describe('GarageDetailsPage', () => {
       garage.dailyPrice,
     ]);
     expect(navigate).toHaveBeenCalledWith(['/payment']);
+  });
+
+  it('creates a chat room automatically after a real API booking and navigates to payment', () => {
+    const apiUrl =
+      'https://estaciona-ai-app-dweefuc2eqckdwfn.brazilsouth-01.azurewebsites.net';
+    const auth = TestBed.inject(AuthService);
+    const garages = TestBed.inject(GarageService);
+    const chat = TestBed.inject(ChatService);
+    const router = TestBed.inject(Router);
+    const navigate = vi.spyOn(router, 'navigate').mockResolvedValue(true);
+
+    auth.login({ email: 'driver@estaciona.ai', password: 'secret' }).subscribe();
+    httpTesting.expectOne(`${apiUrl}/auth/login`).flush({
+      token: 'jwt-real',
+      userId: 'driver-1',
+      name: 'Motorista',
+      email: 'driver@estaciona.ai',
+    });
+
+    const garage = {
+      ...garages.getGarageById('garagem-oscar-freire'),
+      id: 'real-garage-1',
+    };
+    garages.garages.set([garage]);
+    garages.usingMockGarages.set(false);
+    TestBed.inject(VehicleService).usingMockVehicles.set(false);
+    component.garageId.set(garage.id);
+
+    component.onConfirmBooking({
+      vehicleId: 'real-veh-1',
+      mode: 'hour',
+      selectedDates: [],
+      hours: 2,
+    });
+
+    const bookingReq = httpTesting.expectOne(`${apiUrl}/bookings`);
+    expect(bookingReq.request.method).toBe('POST');
+    bookingReq.flush({
+      bookingId: 'real-booking-1',
+      garageId: 'real-garage-1',
+      vehicleId: 'real-veh-1',
+      bookingType: 'HOURLY',
+      startDateTime: '2026-12-04T12:00:00Z',
+      endDateTime: '2026-12-04T14:00:00Z',
+      totalAmount: 26,
+      status: 'PENDING',
+    });
+
+    const chatRoomReq = httpTesting.expectOne(`${apiUrl}/chat/booking/real-booking-1`);
+    expect(chatRoomReq.request.method).toBe('POST');
+    chatRoomReq.flush({
+      roomId: 'room-real-1',
+      bookingId: 'real-booking-1',
+      driverId: 'driver-1',
+      ownerId: 'owner-1',
+      createdAt: '2026-12-04T12:00:00Z',
+    });
+    httpTesting.expectOne(`${apiUrl}/users/owner-1`).flush({
+      id: 'owner-1',
+      name: 'Proprietário',
+      email: 'owner@estaciona.ai',
+    });
+    httpTesting.expectOne(`${apiUrl}/chat/rooms/room-real-1/messages`).flush([]);
+
+    expect(chat.mobileThreadOpen()).toBe(false);
+    expect(navigate).toHaveBeenCalledWith(['/payment']);
+  });
+
+  it('opens booking chat when user has a real booking for the garage, or shows feedback otherwise', () => {
+    const apiUrl =
+      'https://estaciona-ai-app-dweefuc2eqckdwfn.brazilsouth-01.azurewebsites.net';
+    const auth = TestBed.inject(AuthService);
+    const garages = TestBed.inject(GarageService);
+    const feedback = TestBed.inject(FeedbackService);
+    const router = TestBed.inject(Router);
+    const navigate = vi.spyOn(router, 'navigate').mockResolvedValue(true);
+    const showError = vi.spyOn(feedback, 'showError');
+
+    auth.login({ email: 'driver@estaciona.ai', password: 'secret' }).subscribe();
+    httpTesting.expectOne(`${apiUrl}/auth/login`).flush({
+      token: 'jwt-real',
+      userId: 'driver-1',
+      name: 'Motorista',
+      email: 'driver@estaciona.ai',
+    });
+
+    const garage = {
+      ...garages.getGarageById('garagem-oscar-freire'),
+      id: 'real-garage-2',
+    };
+    garages.garages.set([garage]);
+    component.garageId.set(garage.id);
+
+    component.onOpenChat();
+    httpTesting.expectOne(`${apiUrl}/bookings`).flush([]);
+    expect(showError).toHaveBeenCalledWith(
+      'Faça uma reserva nesta garagem para iniciar uma conversa com o proprietário.',
+    );
+    expect(navigate).not.toHaveBeenCalled();
+
+    const bookings = TestBed.inject(BookingService);
+    bookings.bookings.set([
+      {
+        id: 'booking-match-1',
+        garageId: 'real-garage-2',
+        garageName: garage.name,
+        address: garage.address,
+        dateTimeRange: '04/12 · 12:00–14:00',
+        spotCode: 'Veículo 1',
+        status: 'Ativo',
+        paymentStatus: 'Pago',
+        totalAmount: 26,
+        distanceMeters: '0.6 km',
+        billingLabel: 'Hora',
+        imageUrl: garage.imageUrl,
+        apiStatus: 'CONFIRMED',
+      },
+    ]);
+
+    component.onOpenChat();
+    expect(navigate).toHaveBeenCalledWith(['/chat'], {
+      queryParams: { bookingId: 'booking-match-1' },
+    });
   });
 });
 

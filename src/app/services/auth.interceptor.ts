@@ -14,17 +14,18 @@ export const authInterceptor: HttpInterceptorFn = (request, next) => {
     request.url === normalizedApiBaseUrl ||
     request.url.startsWith(`${normalizedApiBaseUrl}/`);
   const apiPath = isApiRequest ? request.url.slice(normalizedApiBaseUrl.length) : '';
-  const cleanPath = apiPath.split('?')[0];
+  const cleanPath = apiPath.split(/[?#]/)[0].replace(/\/+$/, '') || '/';
+  const method = request.method.toUpperCase();
 
   const isPublicAuthOrUserRequest =
-    (request.method === 'POST' &&
+    (method === 'POST' &&
       (cleanPath === '/auth/login' ||
         cleanPath === '/users' ||
         cleanPath === '/users/forgot-password')) ||
-    (request.method === 'PATCH' && cleanPath === '/users/reset-password');
+    (method === 'PATCH' && cleanPath === '/users/reset-password');
 
   const isPublicGarageRead =
-    request.method === 'GET' &&
+    method === 'GET' &&
     cleanPath !== '/garages/owner' &&
     (cleanPath === '/garages' ||
       cleanPath === '/garages/nearby' ||

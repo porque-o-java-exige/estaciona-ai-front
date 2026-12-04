@@ -29,7 +29,7 @@ const PRICE_OPTIONS: ReadonlyArray<{ label: string; value: number | null }> = [
 ];
 
 const RADIUS_OPTIONS: readonly number[] = [0.5, 1, 2, 5, 10];
-const MAP_IDLE_DEBOUNCE_MS = 2000;
+export const MAP_IDLE_DEBOUNCE_MS = 1500;
 
 const OSM_TILE_URL = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 const OSM_TILE_ATTRIBUTION =

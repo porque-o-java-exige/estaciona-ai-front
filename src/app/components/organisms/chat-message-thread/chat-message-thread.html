@@ -20,16 +20,27 @@
   </header>
 
   <div #messagesScroll class="messages-scroll" role="log" aria-live="polite">
-    @for (message of conversation().messages; track message.id) {
-      <div class="message-row" [class.mine]="message.isMine">
-        <div class="message-bubble">
-          <p class="message-text">{{ message.text }}</p>
+    @if (loadingMessages() && conversation().messages.length === 0) {
+      <p class="thread-state-text" role="status">Carregando mensagens...</p>
+    } @else if (conversation().messages.length === 0) {
+      <p class="thread-state-text">
+        Nenhuma mensagem ainda. Envie uma mensagem abaixo para combinar os detalhes da vaga.
+      </p>
+    } @else {
+      @for (message of conversation().messages; track message.id) {
+        <div class="message-row" [class.mine]="message.isMine" [class.is-pending]="message.pending">
+          <div class="message-bubble">
+            <p class="message-text">{{ message.text }}</p>
+          </div>
         </div>
-      </div>
+      }
     }
   </div>
 
   <footer class="composer-footer">
+    @if (sendErrorMessage(); as sendError) {
+      <p class="composer-error" role="alert">{{ sendError }}</p>
+    }
     <form class="composer-bar" (ngSubmit)="onSendMessage()">
       <input
         type="text"
@@ -40,7 +51,11 @@
         [ngModel]="draftMessage()"
         (ngModelChange)="draftMessage.set($event)"
         aria-label="Digite sua mensagem" />
-      <button type="submit" class="send-btn" aria-label="Enviar mensagem">
+      <button
+        type="submit"
+        class="send-btn"
+        [disabled]="!draftMessage().trim() || sending()"
+        aria-label="Enviar mensagem">
         <img src="assets/icons/png/send-message-icon.png" alt="" aria-hidden="true" width="20" height="20" />
       </button>
     </form>

@@ -9,7 +9,15 @@
     </div>
   </header>
 
-  @if (payments().length > 0) {
+  @if (errorMessage(); as errorText) {
+    <p class="payment-history-error" role="alert">{{ errorText }}</p>
+  }
+
+  @if (loading() && payments().length === 0) {
+    <div class="payment-history-empty" role="status">
+      <p>Carregando histórico de pagamentos...</p>
+    </div>
+  } @else if (payments().length > 0) {
     <section class="payment-history-list" aria-label="Pagamentos">
       @for (payment of payments(); track payment.id) {
         <article class="payment-history-card">
@@ -17,15 +25,29 @@
             <h2>{{ payment.garageName }}</h2>
             <p>{{ payment.address }}</p>
             <span>{{ payment.dateTimeRange }} · {{ payment.billingLabel }}</span>
+            @if (paymentForBooking(payment.id); as apiPayment) {
+              <span class="payment-history-meta">
+                Pix · ID {{ apiPayment.id.slice(0, 8) }}
+              </span>
+            }
           </div>
           <div class="payment-history-summary">
             <strong>R$ {{ formatAmount(payment.totalAmount) }}</strong>
             <span
               class="payment-status"
               [class.is-paid]="payment.paymentStatus === 'Pago'"
-              [class.is-pending]="payment.paymentStatus === 'Pendente'">
+              [class.is-pending]="payment.paymentStatus === 'Pendente'"
+              [class.is-cancelled]="payment.paymentStatus === 'Cancelado'">
               {{ payment.paymentStatus }}
             </span>
+            @if (payment.paymentStatus === 'Pendente') {
+              <button
+                type="button"
+                class="payment-history-pay-btn"
+                (click)="onPayPendingBooking(payment.id)">
+                Pagar agora
+              </button>
+            }
           </div>
         </article>
       }

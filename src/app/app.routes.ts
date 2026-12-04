@@ -3,6 +3,7 @@ import { AccountPage } from './pages/account-page/account-page';
 import { BookingPage } from './pages/booking-page/booking-page';
 import { ChatPage } from './pages/chat-page/chat-page';
 import { ComingSoonPage } from './pages/coming-soon-page/coming-soon-page';
+import { ForgotPasswordPage } from './pages/forgot-password-page/forgot-password-page';
 import { GarageDetailsPage } from './pages/garage-details-page/garage-details-page';
 import { HomePage } from './pages/home-page/home-page';
 import { LegalPage } from './pages/legal-page/legal-page';
@@ -18,6 +19,7 @@ export const routes: Routes = [
   { path: 'login', component: SignInPage },
   { path: 'sign-in', component: SignInPage },
   { path: 'sign-up', component: SignUpPage },
+  { path: 'forgot-password', component: ForgotPasswordPage },
   { path: 'home', component: HomePage, canActivate: [authGuard] },
   { path: 'list/details', component: GarageDetailsPage, canActivate: [authGuard] },
   { path: 'list/:id', component: GarageDetailsPage, canActivate: [authGuard] },

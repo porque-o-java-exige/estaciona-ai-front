@@ -1,6 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting, HttpTestingController } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { API_BASE_URL } from './api-base-url';
 import { AuthService } from './auth.service';
 
 describe('AuthService', () => {
@@ -127,5 +128,62 @@ describe('AuthService', () => {
     expect(service.hasValidSession()).toBe(true);
     expect(service.currentUser().name).toBe('Google Demo User');
     expect(service.accessToken()).toBeNull();
+  });
+
+  it('sends forgot-password and reset-password payloads normalized via API_BASE_URL', () => {
+    service.forgotPassword({ email: '  Driver@Example.com  ' }).subscribe();
+    const forgotReq = httpTesting.expectOne(
+      'https://estaciona-ai-app-dweefuc2eqckdwfn.brazilsouth-01.azurewebsites.net/users/forgot-password',
+    );
+    expect(forgotReq.request.method).toBe('POST');
+    expect(forgotReq.request.body).toEqual({ email: 'driver@example.com' });
+    forgotReq.flush(null);
+
+    service
+      .resetPassword({
+        email: '  Driver@Example.com ',
+        code: ' 123456 ',
+        newPassword: 'novaSenha123',
+      })
+      .subscribe();
+    const resetReq = httpTesting.expectOne(
+      'https://estaciona-ai-app-dweefuc2eqckdwfn.brazilsouth-01.azurewebsites.net/users/reset-password',
+    );
+    expect(resetReq.request.method).toBe('PATCH');
+    expect(resetReq.request.body).toEqual({
+      email: 'driver@example.com',
+      code: '123456',
+      newPassword: 'novaSenha123',
+    });
+    resetReq.flush(null, { status: 204, statusText: 'No Content' });
+  });
+
+  it('uses relative /api base URL for forgot/reset password when configured for dev proxy', () => {
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: API_BASE_URL, useValue: '/api' },
+        provideHttpClient(),
+        provideHttpClientTesting(),
+      ],
+    });
+    service = TestBed.inject(AuthService);
+    httpTesting = TestBed.inject(HttpTestingController);
+
+    service.forgotPassword({ email: 'driver@example.com' }).subscribe();
+    const forgotReq = httpTesting.expectOne('/api/users/forgot-password');
+    expect(forgotReq.request.method).toBe('POST');
+    forgotReq.flush(null);
+
+    service
+      .resetPassword({
+        email: 'driver@example.com',
+        code: '654321',
+        newPassword: 'novaSenha123',
+      })
+      .subscribe();
+    const resetReq = httpTesting.expectOne('/api/users/reset-password');
+    expect(resetReq.request.method).toBe('PATCH');
+    resetReq.flush(null, { status: 204, statusText: 'No Content' });
   });
 });

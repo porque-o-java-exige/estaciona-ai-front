@@ -39,5 +39,12 @@ describe('SignInPage', () => {
     expect(TestBed.inject(AuthService).isMockSession()).toBe(true);
     expect(navigate).toHaveBeenCalledWith(['/home']);
   });
+
+  it('links the forgot-password action to /forgot-password', () => {
+    const forgotLink = fixture.nativeElement.querySelector('.auth-forgot-link') as HTMLAnchorElement | null;
+
+    expect(forgotLink).not.toBeNull();
+    expect(forgotLink?.getAttribute('href')).toBe('/forgot-password');
+  });
 });
 

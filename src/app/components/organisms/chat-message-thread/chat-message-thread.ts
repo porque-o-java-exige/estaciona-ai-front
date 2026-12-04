@@ -1,6 +1,7 @@
 import {
   AfterViewChecked,
   Component,
+  effect,
   ElementRef,
   input,
   output,
@@ -20,6 +21,9 @@ import { ChatConversation } from '../../../interfaces/chat.interface';
 })
 export class ChatMessageThread implements AfterViewChecked {
   conversation = input.required<ChatConversation>();
+  loadingMessages = input<boolean>(false);
+  sending = input<boolean>(false);
+  sendErrorMessage = input<string | null>(null);
 
   backToList = output<void>();
   messageSent = output<string>();
@@ -27,8 +31,19 @@ export class ChatMessageThread implements AfterViewChecked {
   messagesScrollRef = viewChild<ElementRef<HTMLElement>>('messagesScroll');
 
   draftMessage = signal<string>('');
+  private lastSubmittedText = '';
   private lastConversationId = '';
   private lastMessageCount = -1;
+
+  constructor() {
+    effect(() => {
+      const error = this.sendErrorMessage();
+      if (error && !this.draftMessage().trim() && this.lastSubmittedText) {
+        this.draftMessage.set(this.lastSubmittedText);
+        this.lastSubmittedText = '';
+      }
+    });
+  }
 
   ngAfterViewChecked(): void {
     const conversation = this.conversation();
@@ -44,9 +59,10 @@ export class ChatMessageThread implements AfterViewChecked {
 
   onSendMessage = (): void => {
     const text = this.draftMessage().trim();
-    if (!text) {
+    if (!text || this.sending()) {
       return;
     }
+    this.lastSubmittedText = text;
     this.messageSent.emit(text);
     this.draftMessage.set('');
   };

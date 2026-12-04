@@ -12,10 +12,14 @@ export type PaymentMethodType = 'pix' | 'card' | 'wallet';
 
 export type BillingMode = 'day' | 'hour';
 
+export type BookingScope = 'driver' | 'owner';
+
 export type BookingType = 'HOURLY' | 'DAILY';
 export type BookingApiStatus =
   | 'PENDING'
   | 'CONFIRMED'
+  | 'ACTIVE'
+  | 'IN_PROGRESS'
   | 'CANCELLED'
   | 'COMPLETED';
 
@@ -35,6 +39,22 @@ export interface BookingResponse extends BookingRequest {
   createdAt?: string;
 }
 
+export interface BookingReviewRequest {
+  bookingId: string;
+  rating: number;
+  comment?: string;
+}
+
+export interface DriverReviewResponse {
+  id: string;
+  bookingId?: string;
+  driverId?: string;
+  ownerName?: string;
+  rating?: number;
+  comment?: string;
+  createdAt?: string;
+}
+
 export interface BookingItem {
   id: string;
   garageId: string;
@@ -50,6 +70,12 @@ export interface BookingItem {
   imageUrl: string;
   apiStatus?: BookingApiStatus;
   vehicleId?: string;
+  vehicleLabel?: string;
+  driverId?: string;
+  garageOwnerId?: string;
+  bookingRole?: BookingScope;
+  reviewed?: boolean;
+  createdAt?: string;
   startDateTime?: string;
   endDateTime?: string;
 }

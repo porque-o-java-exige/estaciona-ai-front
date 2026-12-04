@@ -1,6 +1,9 @@
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { Sidebar } from './sidebar';
+import { AuthService } from '../../../services/auth.service';
 import { BookingService } from '../../../services/booking.service';
 import { ChatService } from '../../../services/chat.service';
 
@@ -11,8 +14,10 @@ describe('Sidebar', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [Sidebar],
-      providers: [provideRouter([])],
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
     }).compileComponents();
+
+    TestBed.inject(AuthService).signInWithMockUser();
 
     fixture = TestBed.createComponent(Sidebar);
     component = fixture.componentInstance;

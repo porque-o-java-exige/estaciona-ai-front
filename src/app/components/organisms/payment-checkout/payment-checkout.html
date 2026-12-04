@@ -74,7 +74,13 @@
         <app-icon name="pix" [size]="30"></app-icon>
         <div>
           <strong>Pix</strong>
-          <span>Aprovação Instantânea</span>
+          <span>
+            {{
+              isRealApiPayment()
+                ? 'Gerar QR Code e Copia e Cola'
+                : 'Aprovação Instantânea'
+            }}
+          </span>
         </div>
       </div>
       <span class="payment-radio" [class.is-checked]="paymentMethod() === 'pix'"></span>
@@ -84,12 +90,14 @@
       type="button"
       class="payment-method-option"
       [class.is-active]="paymentMethod() === 'card'"
+      [class.is-disabled]="isRealApiPayment()"
+      [disabled]="isRealApiPayment()"
       (click)="paymentMethodChange.emit('card')">
       <div class="payment-method-left">
         <app-icon name="card" [size]="30"></app-icon>
         <div>
           <strong>Cartão **** 4812</strong>
-          <span>Débito</span>
+          <span>{{ isRealApiPayment() ? 'Indisponível no checkout online' : 'Débito' }}</span>
         </div>
       </div>
       <span class="payment-radio" [class.is-checked]="paymentMethod() === 'card'"></span>
@@ -99,16 +107,45 @@
       type="button"
       class="payment-method-option is-wallet-option"
       [class.is-active]="paymentMethod() === 'wallet'"
+      [class.is-disabled]="isRealApiPayment()"
+      [disabled]="isRealApiPayment()"
       (click)="paymentMethodChange.emit('wallet')">
       <div class="payment-method-left">
         <img src="assets/icons/png/wallet-icon.png" alt="" width="30" height="30" />
         <div>
           <strong>Carteira Estaciona AI</strong>
-          <span>Saldo: R${{ formatCurrency(walletBalance()) }}</span>
+          <span>
+            {{
+              isRealApiPayment()
+                ? 'Indisponível no checkout online'
+                : 'Saldo: R$' + formatCurrency(walletBalance())
+            }}
+          </span>
         </div>
       </div>
       <span class="payment-radio" [class.is-checked]="paymentMethod() === 'wallet'"></span>
     </button>
+
+    @if (isRealApiPayment()) {
+      <div class="payment-cpf-field">
+        <label for="payer-cpf" class="payment-cpf-label">CPF do pagador (obrigatório)</label>
+        <input
+          id="payer-cpf"
+          type="text"
+          inputmode="numeric"
+          maxlength="14"
+          autocomplete="off"
+          placeholder="000.000.000-00"
+          class="payment-cpf-input"
+          [formControl]="activeCpfControl()"
+          (input)="onCpfInput($event)" />
+        @if (activeCpfControl().touched && activeCpfControl().invalid) {
+          <span class="payment-field-error" role="alert">
+            Informe um CPF válido com 11 dígitos.
+          </span>
+        }
+      </div>
+    }
   </div>
 
   @if (walletInsufficient()) {
@@ -117,13 +154,29 @@
     </p>
   }
 
+  @if (errorMessage(); as errorText) {
+    <p class="payment-wallet-warning" role="alert">
+      {{ errorText }}
+    </p>
+  }
+
   <app-button
     class="payment-submit-btn"
     [variant]="payButtonVariant()"
     [iconSrc]="payButtonIcon()"
-    [text]="payButtonText()"
+    [text]="submitButtonLabel()"
     [fullWidth]="true"
-    [isDisabled]="walletInsufficient()"
-    (click)="paymentSubmitted.emit()">
+    [isDisabled]="isSubmitDisabled()"
+    (click)="onSubmitClick()">
   </app-button>
+
+  @if (isRealApiPayment()) {
+    <button
+      type="button"
+      class="payment-simulate-btn"
+      [disabled]="isBusy()"
+      (click)="simulatePaymentSubmitted.emit()">
+      {{ isSimulating() ? 'Simulando aprovação...' : 'Simular aprovação imediata (teste)' }}
+    </button>
+  }
 </aside>

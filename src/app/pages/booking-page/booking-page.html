@@ -1,10 +1,43 @@
 <div class="booking-page">
   <header class="booking-header">
     <div class="booking-title-row">
-      <a routerLink="/home" class="back-button booking-mobile-back" aria-label="Voltar para início">
-        <img src="assets/icons/svg/chevron-left-icon.svg" alt="" aria-hidden="true" />
-      </a>
-      <h1 class="booking-title">Reservas</h1>
+      <div class="booking-title-group">
+        <a routerLink="/home" class="back-button booking-mobile-back" aria-label="Voltar para início">
+          <img src="assets/icons/svg/chevron-left-icon.svg" alt="" aria-hidden="true" />
+        </a>
+        <h1 class="booking-title">Reservas</h1>
+      </div>
+
+      <div class="booking-header-controls">
+        <div class="booking-scope-toggle" role="tablist" aria-label="Tipo de reservas">
+          <button
+            type="button"
+            role="tab"
+            class="scope-tab"
+            [class.is-active]="activeScope() === 'driver'"
+            [attr.aria-selected]="activeScope() === 'driver'"
+            (click)="onSelectScope('driver')">
+            Minhas reservas
+          </button>
+          <button
+            type="button"
+            role="tab"
+            class="scope-tab"
+            [class.is-active]="activeScope() === 'owner'"
+            [attr.aria-selected]="activeScope() === 'owner'"
+            (click)="onSelectScope('owner')">
+            Minhas garagens
+          </button>
+        </div>
+
+        <button
+          type="button"
+          class="booking-refresh-btn"
+          [disabled]="loading()"
+          (click)="onRefresh()">
+          {{ loading() ? 'Atualizando...' : 'Atualizar' }}
+        </button>
+      </div>
     </div>
 
     <app-filter-tabs
@@ -15,15 +48,20 @@
     </app-filter-tabs>
   </header>
 
-  @if (loading()) {
-    <p role="status">Carregando reservas...</p>
+  @if (loading() && bookings().length === 0) {
+    <p class="booking-feedback booking-status" role="status">Carregando reservas...</p>
   }
 
   @if (errorMessage()) {
-    <p role="alert">{{ errorMessage() }}</p>
+    <div class="booking-feedback booking-alert" role="alert">
+      <span>{{ errorMessage() }}</span>
+      <button type="button" class="booking-retry-btn" (click)="onRefresh()">
+        Tentar novamente
+      </button>
+    </div>
   }
   @if (cancelErrorMessage()) {
-    <p role="alert">{{ cancelErrorMessage() }}</p>
+    <p class="booking-feedback booking-alert" role="alert">{{ cancelErrorMessage() }}</p>
   }
 
   @if (bookings().length > 0) {
@@ -31,14 +69,113 @@
       @for (item of bookings(); track item.id) {
         <app-booking-card
           [booking]="item"
+          [cancelling]="cancellingBookingId() === item.id"
           (cardSelect)="onSelectBooking($event)"
-          (cancelRequested)="onCancelBooking($event)">
+          (cancelRequested)="onRequestCancelBooking($event)"
+          (reviewRequested)="onOpenReviewModal($event)">
         </app-booking-card>
       }
     </section>
-  } @else {
+  } @else if (!loading()) {
     <div class="booking-empty">
-      <p>Nenhuma reserva encontrada neste filtro.</p>
+      <p>{{ emptyStateMessage() }}</p>
+    </div>
+  }
+
+  @if (pendingCancelBooking(); as targetBooking) {
+    <div class="booking-modal-backdrop" (click)="onDismissCancelModal()">
+      <div
+        class="booking-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="cancel-booking-title"
+        (click)="$event.stopPropagation()">
+        <h2 id="cancel-booking-title" class="booking-modal-title">Cancelar reserva</h2>
+        <p class="booking-modal-text">
+          Tem certeza que deseja cancelar a reserva em
+          <strong>{{ targetBooking.garageName || targetBooking.address }}</strong>?
+        </p>
+        <div class="booking-modal-actions">
+          <button
+            type="button"
+            class="modal-btn modal-btn-secondary"
+            [disabled]="cancellingBookingId() !== null"
+            (click)="onDismissCancelModal()">
+            Manter reserva
+          </button>
+          <button
+            type="button"
+            class="modal-btn modal-btn-danger"
+            [disabled]="cancellingBookingId() !== null"
+            (click)="onConfirmCancelBooking()">
+            {{ cancellingBookingId() ? 'Cancelando...' : 'Sim, cancelar' }}
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+
+  @if (reviewTargetBooking(); as reviewBooking) {
+    <div class="booking-modal-backdrop" (click)="onCloseReviewModal()">
+      <div
+        class="booking-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="review-booking-title"
+        (click)="$event.stopPropagation()">
+        <h2 id="review-booking-title" class="booking-modal-title">{{ reviewModalTitle() }}</h2>
+        <p class="booking-modal-text">
+          {{ reviewBooking.garageName || reviewBooking.address }} · {{ reviewBooking.dateTimeRange }}
+        </p>
+
+        <form class="booking-review-form" [formGroup]="reviewForm" (ngSubmit)="onSubmitReview()">
+          <div class="review-stars" role="group" aria-label="Nota de 1 a 5 estrelas">
+            @for (star of reviewStars; track star) {
+              <button
+                type="button"
+                class="star-btn"
+                [class.is-filled]="star <= reviewForm.controls.rating.value"
+                [attr.aria-label]="'Nota ' + star + ' de 5'"
+                [attr.aria-pressed]="star <= reviewForm.controls.rating.value"
+                (click)="onSelectReviewRating(star)">
+                ★
+              </button>
+            }
+          </div>
+
+          <label class="review-comment-label" for="booking-review-comment">
+            Comentário (opcional)
+          </label>
+          <textarea
+            id="booking-review-comment"
+            class="review-comment-input"
+            formControlName="comment"
+            rows="3"
+            maxlength="500"
+            placeholder="Conte como foi sua experiência..."></textarea>
+          <span class="review-char-count">{{ reviewForm.controls.comment.value.length }}/500</span>
+
+          @if (reviewErrorMessage()) {
+            <p class="booking-modal-error" role="alert">{{ reviewErrorMessage() }}</p>
+          }
+
+          <div class="booking-modal-actions">
+            <button
+              type="button"
+              class="modal-btn modal-btn-secondary"
+              [disabled]="submittingReview()"
+              (click)="onCloseReviewModal()">
+              Fechar
+            </button>
+            <button
+              type="submit"
+              class="modal-btn modal-btn-primary"
+              [disabled]="submittingReview() || reviewForm.invalid">
+              {{ submittingReview() ? 'Enviando...' : 'Enviar avaliação' }}
+            </button>
+          </div>
+        </form>
+      </div>
     </div>
   }
 </div>

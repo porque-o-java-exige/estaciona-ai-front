@@ -1,20 +1,16 @@
 @use '../../../../styles/variables' as *;
 
-:host {
-  display: block;
-  width: 100%;
-  min-width: 0;
-}
+:host { display: block; width: 100%; min-width: 0; }
 
 .booking-card {
   display: flex;
   flex-direction: column;
   width: 100%;
-  background-color: $surface-card;
+  font-family: $font-heading;
+  background: $surface-card;
   border: 1px solid $border-brand-light;
   border-radius: 14px;
   overflow: hidden;
-  text-decoration: none;
   color: inherit;
   transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
 
@@ -25,80 +21,58 @@
   }
 }
 
-.booking-card-top {
+.booking-card-top,
+.booking-card-bottom {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  padding: 12px 18px;
+}
+
+.booking-card-top {
   gap: 12px;
   min-height: 74px;
-  padding: 12px 18px;
-
-  &.header-active {
-    background-color: $clr-transparent-150;
-  }
-
-  &.header-progress {
-    background-color: $clr-transparent-125;
-  }
-
-  &.header-done {
-    background-color: $clr-transparent-110;
-  }
+  &.header-active { background: $clr-transparent-150; }
+  &.header-progress { background: $clr-transparent-125; }
+  &.header-done { background: $clr-transparent-110; }
 
   ::ng-deep .chip-status {
     flex: 0 0 auto;
     border-radius: 30px;
     padding: 3px 12px;
     white-space: nowrap;
-  }
-
-  ::ng-deep .chip-status p {
-    white-space: nowrap;
+    p { white-space: nowrap; }
   }
 }
 
-.booking-card-location {
+.booking-card-location,
+.booking-card-spot-info,
+.booking-card-price-group {
   display: flex;
   flex-direction: column;
-  gap: 3px;
-  min-width: 0;
+  gap: 2px;
 }
 
-.booking-card-title {
-  margin: 0;
-  font-family: $font-heading;
-  font-size: 15px;
-  font-weight: $fw-bold;
-  line-height: 1.25;
-  color: $text-strong;
+.booking-card-location,
+.booking-card-spot-group,
+.booking-card-spot-info { min-width: 0; }
+
+.booking-card-title,
+.booking-card-address,
+.booking-card-spot-code {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-.booking-card-datetime {
-  margin: 0;
-  font-family: $font-heading;
-  font-size: 13px;
-  font-weight: $fw-regular;
-  line-height: 1.3;
-  color: $text-muted;
-}
+.booking-card-title { margin: 0; font-size: 15px; font-weight: $fw-bold; line-height: 1.25; color: $text-strong; }
 
-.booking-card-bottom {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  min-height: 76px;
-  padding: 12px 18px;
-}
+.booking-card-address,
+.booking-card-datetime { margin: 0; font-size: 13px; line-height: 1.3; color: $text-muted; }
 
-.booking-card-spot-group {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
+.booking-card-bottom { gap: 16px; min-height: 76px; }
+
+.booking-card-spot-group { display: flex; align-items: center; gap: 12px; }
 
 .booking-card-icon-box {
   display: flex;
@@ -107,43 +81,18 @@
   width: 40px;
   height: 40px;
   border-radius: 12px;
-  background-color: $surface-brand-tint;
+  background: $surface-brand-tint;
   border: 1px solid $border-brand-light;
   color: $text-brand;
   flex-shrink: 0;
 }
 
-.booking-card-spot-info {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
+.booking-card-spot-label,
+.booking-card-price-label { font-size: 13px; color: $text-muted; }
 
-.booking-card-spot-label {
-  font-family: $font-heading;
-  font-size: 13px;
-  color: $text-muted;
-}
+.booking-card-spot-code { font-size: 15px; font-weight: $fw-bold; color: $text-strong; }
 
-.booking-card-spot-code {
-  font-family: $font-heading;
-  font-size: 15px;
-  font-weight: $fw-bold;
-  color: $text-strong;
-}
-
-.booking-card-price-group {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 2px;
-}
-
-.booking-card-price-label {
-  font-family: $font-heading;
-  font-size: 13px;
-  color: $text-muted;
-}
+.booking-card-price-group { align-items: flex-end; flex-shrink: 0; }
 
 .booking-card-price-value {
   --price-font: #{$fw-bold} 22px/1.15 #{$font-heading};
@@ -152,6 +101,7 @@
 
 .booking-card-actions {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
   padding: 4px 18px 14px;
@@ -163,78 +113,49 @@
   justify-content: center;
   gap: 6px;
   flex: 1;
+  min-width: 96px;
   min-height: 36px;
   padding: 6px 12px;
   border: 1px solid transparent;
   border-radius: 8px;
-  background-color: $surface-brand-subtle;
+  background: $surface-brand-subtle;
   color: $text-brand;
   font: $fw-medium 13px $font-heading;
   text-decoration: none;
   cursor: pointer;
-  transition: background-color 0.15s ease, border-color 0.15s ease;
 
-  &:hover {
-    background-color: $surface-brand-soft;
-  }
+  &:hover:not(:disabled) { background: $surface-brand-soft; }
+  &:disabled { opacity: 0.6; cursor: not-allowed; }
 }
 
-.booking-action-pay {
-  background-color: $surface-brand-subtle;
-  color: $text-brand;
+.booking-action-review { border-color: $border-brand-light; }
+
+.booking-reviewed-tag {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  padding: 6px 12px;
+  border-radius: 8px;
+  background: $status-success-bg;
+  color: $status-success-strong;
+  font-size: 12px;
+  font-weight: $fw-medium;
 }
 
 .booking-action-cancel {
-  background-color: transparent;
+  background: transparent;
   border-color: $status-danger;
   color: $status-danger;
-
-  &:hover {
-    background-color: $status-danger-bg;
-  }
+  &:hover:not(:disabled) { background: $status-danger-bg; }
 }
 
 @media (max-width: $bp-mobile) {
-  .booking-card-top {
-    min-height: 62px;
-    padding: 10px 16px;
-    align-items: center;
-
-    ::ng-deep .chip-status {
-      flex: 0 0 auto;
-      padding: 3px 10px;
-    }
-  }
-
-  .booking-card-title {
-    font-size: 15px;
-  }
-
-  .booking-card-datetime,
-  .booking-card-spot-label,
-  .booking-card-price-label {
-    font-size: 12px;
-  }
-
-  .booking-card-bottom {
-    min-height: 66px;
-    padding: 10px 16px;
-  }
-
-  .booking-card-icon-box {
-    width: 38px;
-    height: 38px;
-  }
-
-  .booking-card-spot-code {
-    font-size: 14px;
-  }
-
-  .booking-card-price-value {
-    --price-font: #{$fw-bold} 16px/1.15 #{$font-heading};
-  }
-
-  .booking-card-actions {
-    display: none;
-  }
+  .booking-card-top { min-height: 62px; padding: 10px 16px; ::ng-deep .chip-status { padding: 3px 10px; } }
+  .booking-card-address, .booking-card-datetime, .booking-card-spot-label, .booking-card-price-label { font-size: 12px; }
+  .booking-card-bottom { min-height: 66px; padding: 10px 16px; }
+  .booking-card-icon-box { width: 38px; height: 38px; }
+  .booking-card-spot-code { font-size: 14px; }
+  .booking-card-price-value { --price-font: #{$fw-bold} 16px/1.15 #{$font-heading}; }
+  .booking-card-actions { padding: 4px 16px 12px; }
 }

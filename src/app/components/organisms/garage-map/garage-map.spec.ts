@@ -5,8 +5,8 @@ import {
 } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { GarageService } from '../../../services/garage.service';
-import { GarageMap } from './garage-map';
+import { DEFAULT_MAP_FILTERS, GarageService } from '../../../services/garage.service';
+import { GarageMap, MAP_IDLE_DEBOUNCE_MS } from './garage-map';
 
 describe('GarageMap', () => {
   let component: GarageMap;
@@ -72,6 +72,12 @@ describe('GarageMap', () => {
   it('degrades gracefully to fallback mode when running in non-browser jsdom environment', () => {
     expect(component.mapFallback()).toBe(true);
     expect(component.mapReady()).toBe(false);
+  });
+
+  it('uses 2 km as default search radius and 1500 ms idle reload debounce', () => {
+    expect(DEFAULT_MAP_FILTERS.maxRadiusKm).toBe(2);
+    expect(component.mapFilters().maxRadiusKm).toBe(2);
+    expect(MAP_IDLE_DEBOUNCE_MS).toBe(1500);
   });
 
   it('opens the filter modal and triggers a nearby search when applying filters', () => {

@@ -14,8 +14,11 @@ import { BookingItem } from '../../../interfaces';
 })
 export class BookingCard {
   booking = input.required<BookingItem>();
+  cancelling = input<boolean>(false);
 
   cardSelect = output<BookingItem>();
+  cancelRequested = output<string>();
+  reviewRequested = output<BookingItem>();
 
   isPendingOrDone = computed(() => this.booking().status !== 'Ativo');
 
@@ -30,12 +33,59 @@ export class BookingCard {
     return 'header-done';
   });
 
+  titleText = computed(
+    () => this.booking().garageName || this.booking().address,
+  );
+
+  addressSubtitle = computed(() => {
+    const booking = this.booking();
+    if (
+      !booking.address ||
+      booking.address === booking.garageName ||
+      booking.address === 'Endereço indisponível'
+    ) {
+      return '';
+    }
+    return booking.address;
+  });
+
+  spotLabel = computed(() =>
+    this.booking().vehicleLabel ? 'Veículo' : 'Vaga reservada',
+  );
+
+  spotValue = computed(
+    () => this.booking().vehicleLabel || this.booking().spotCode,
+  );
+
+  canPay = computed(
+    () =>
+      this.booking().paymentStatus === 'Pendente' &&
+      this.booking().bookingRole !== 'owner',
+  );
+
   canCancel = computed(() => {
     const booking = this.booking();
     return booking.apiStatus
-      ? booking.apiStatus === 'PENDING' || booking.apiStatus === 'CONFIRMED'
+      ? booking.apiStatus === 'PENDING' ||
+        booking.apiStatus === 'CONFIRMED' ||
+        booking.apiStatus === 'IN_PROGRESS' ||
+        booking.apiStatus === 'ACTIVE'
       : booking.status === 'Em andamento' || booking.status === 'Ativo';
   });
+
+  canReview = computed(() => {
+    const booking = this.booking();
+    return (
+      (booking.apiStatus === 'COMPLETED' || booking.status === 'Concluído') &&
+      !booking.reviewed
+    );
+  });
+
+  reviewButtonLabel = computed(() =>
+    this.booking().bookingRole === 'owner'
+      ? 'Avaliar motorista'
+      : 'Avaliar garagem',
+  );
 
   totalLabel = computed(() => {
     const status = this.booking().status;
@@ -48,6 +98,4 @@ export class BookingCard {
   onCardClick = (): void => {
     this.cardSelect.emit(this.booking());
   };
-
-  cancelRequested = output<string>();
 }

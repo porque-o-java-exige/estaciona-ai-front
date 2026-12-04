@@ -22,4 +22,25 @@ describe('getAuthErrorMessage', () => {
       getAuthErrorMessage(new HttpErrorResponse({ status: 0 }), 'register'),
     ).toBe('Erro ao conectar com o servidor');
   });
+
+  it('maps forgot-password and reset-password statuses and backend messages', () => {
+    expect(
+      getAuthErrorMessage(new HttpErrorResponse({ status: 400 }), 'forgot-password'),
+    ).toBe('Informe um e-mail válido.');
+    expect(
+      getAuthErrorMessage(new HttpErrorResponse({ status: 404 }), 'forgot-password'),
+    ).toBe('E-mail não encontrado.');
+    expect(
+      getAuthErrorMessage(new HttpErrorResponse({ status: 400 }), 'reset-password'),
+    ).toBe('Código inválido ou expirado. Solicite um novo código.');
+    expect(
+      getAuthErrorMessage(new HttpErrorResponse({ status: 404 }), 'reset-password'),
+    ).toBe('E-mail não encontrado ou código expirado.');
+    expect(
+      getAuthErrorMessage(
+        new HttpErrorResponse({ status: 400, error: { message: 'Código expirado.' } }),
+        'reset-password',
+      ),
+    ).toBe('Código expirado.');
+  });
 });

@@ -164,6 +164,63 @@ describe('authInterceptor', () => {
     expect(authService.accessToken()).toBeNull();
     expect(navigate).toHaveBeenCalledWith(['/login']);
   });
+
+  it('does not clear session on 401 from public forgot-password or reset-password routes', () => {
+    authenticateWithApi();
+    const navigate = vi.spyOn(router, 'navigate').mockResolvedValue(true);
+    const baseUrl = 'https://estaciona-ai-app-dweefuc2eqckdwfn.brazilsouth-01.azurewebsites.net';
+
+    http.post(`${baseUrl}/users/forgot-password`, { email: 'driver@example.com' }).subscribe({
+      error: () => undefined,
+    });
+    const forgotReq = httpTesting.expectOne(`${baseUrl}/users/forgot-password`);
+    expect(forgotReq.request.headers.has('Authorization')).toBe(false);
+    forgotReq.flush(null, { status: 401, statusText: 'Unauthorized' });
+
+    http
+      .patch(`${baseUrl}/users/reset-password`, {
+        email: 'driver@example.com',
+        code: '123456',
+        newPassword: 'newpassword123',
+      })
+      .subscribe({ error: () => undefined });
+    const resetReq = httpTesting.expectOne(`${baseUrl}/users/reset-password`);
+    expect(resetReq.request.headers.has('Authorization')).toBe(false);
+    resetReq.flush(null, { status: 401, statusText: 'Unauthorized' });
+
+    expect(authService.accessToken()).toBe('jwt-token');
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it('attaches bearer token to booking and payment endpoints on absolute API base URL', () => {
+    authenticateWithApi();
+    const baseUrl = 'https://estaciona-ai-app-dweefuc2eqckdwfn.brazilsouth-01.azurewebsites.net';
+
+    http.post(`${baseUrl}/bookings`, {}).subscribe();
+    const createBookingReq = httpTesting.expectOne(`${baseUrl}/bookings`);
+    expect(createBookingReq.request.headers.get('Authorization')).toBe('Bearer jwt-token');
+    createBookingReq.flush({});
+
+    http.patch(`${baseUrl}/bookings/booking-1/cancel`, null).subscribe();
+    const cancelBookingReq = httpTesting.expectOne(`${baseUrl}/bookings/booking-1/cancel`);
+    expect(cancelBookingReq.request.headers.get('Authorization')).toBe('Bearer jwt-token');
+    cancelBookingReq.flush({});
+
+    http.post(`${baseUrl}/payments`, {}).subscribe();
+    const createPaymentReq = httpTesting.expectOne(`${baseUrl}/payments`);
+    expect(createPaymentReq.request.headers.get('Authorization')).toBe('Bearer jwt-token');
+    createPaymentReq.flush({});
+
+    http.get(`${baseUrl}/payments/pay-1`).subscribe();
+    const getPaymentReq = httpTesting.expectOne(`${baseUrl}/payments/pay-1`);
+    expect(getPaymentReq.request.headers.get('Authorization')).toBe('Bearer jwt-token');
+    getPaymentReq.flush({});
+
+    http.post(`${baseUrl}/payments/pay-1/simulate-approval`, null).subscribe();
+    const simulateReq = httpTesting.expectOne(`${baseUrl}/payments/pay-1/simulate-approval`);
+    expect(simulateReq.request.headers.get('Authorization')).toBe('Bearer jwt-token');
+    simulateReq.flush({});
+  });
 });
 
 describe('authInterceptor with relative /api proxy base URL', () => {
@@ -212,5 +269,35 @@ describe('authInterceptor with relative /api proxy base URL', () => {
     const bookingsReq = httpTesting.expectOne('/api/bookings');
     expect(bookingsReq.request.headers.get('Authorization')).toBe('Bearer dev-jwt');
     bookingsReq.flush([]);
+
+    http.post('/api/payments', {}).subscribe();
+    const paymentsReq = httpTesting.expectOne('/api/payments');
+    expect(paymentsReq.request.headers.get('Authorization')).toBe('Bearer dev-jwt');
+    paymentsReq.flush({});
+
+    http.post('/api/payments/pay-1/simulate-approval', null).subscribe();
+    const simulateReq = httpTesting.expectOne('/api/payments/pay-1/simulate-approval');
+    expect(simulateReq.request.headers.get('Authorization')).toBe('Bearer dev-jwt');
+    simulateReq.flush({});
+
+    http.post('/api/users/forgot-password', { email: 'driver@example.com' }).subscribe({
+      error: () => undefined,
+    });
+    const forgotReq = httpTesting.expectOne('/api/users/forgot-password');
+    expect(forgotReq.request.headers.has('Authorization')).toBe(false);
+    forgotReq.flush(null, { status: 401, statusText: 'Unauthorized' });
+
+    http
+      .patch('/api/users/reset-password', {
+        email: 'driver@example.com',
+        code: '123456',
+        newPassword: 'newpassword123',
+      })
+      .subscribe({ error: () => undefined });
+    const resetReq = httpTesting.expectOne('/api/users/reset-password');
+    expect(resetReq.request.headers.has('Authorization')).toBe(false);
+    resetReq.flush(null, { status: 401, statusText: 'Unauthorized' });
+
+    expect(authService.accessToken()).toBe('dev-jwt');
   });
 });

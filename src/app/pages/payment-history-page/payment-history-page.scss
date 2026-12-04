@@ -122,6 +122,35 @@
     background: $status-warning-bg;
     color: $status-warning;
   }
+
+  &.is-cancelled {
+    background: $status-danger-bg;
+    color: $status-danger;
+  }
+}
+
+.payment-history-meta {
+  color: $text-brand;
+  font-weight: $fw-medium;
+}
+
+.payment-history-pay-btn {
+  padding: 5px 12px;
+  border: 1px solid $border-brand;
+  border-radius: 8px;
+  background: transparent;
+  color: $text-brand;
+  font: $fw-bold 12px $font-heading;
+  cursor: pointer;
+}
+
+.payment-history-error {
+  margin: 0;
+  padding: 12px 16px;
+  border-radius: 10px;
+  background: $status-danger-bg;
+  color: $status-danger;
+  font-size: 14px;
 }
 
 .payment-history-empty {

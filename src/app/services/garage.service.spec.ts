@@ -51,6 +51,7 @@ describe('GarageService', () => {
     ]);
     expect(request.request.params.get('lat')).toBe('-23.56');
     expect(request.request.params.get('lng')).toBe('-46.65');
+    expect(request.request.params.get('radius')).toBe('2');
     expect(request.request.params.get('page')).toBe('0');
     expect(request.request.params.get('size')).toBe('50');
 
@@ -73,6 +74,93 @@ describe('GarageService', () => {
 
     expect(service.garages()[0].id).toBe('nearby-garage-id');
     expect(service.garages()[0].distance).toBe('1.25 km');
+    expect(service.loading()).toBe(false);
+  });
+
+  it('auto-expands initial search from 2 km to 10 km when 2 km returns empty', () => {
+    const position = {
+      coords: { latitude: -23.56, longitude: -46.65 },
+    } as GeolocationPosition;
+    vi.stubGlobal('navigator', {
+      geolocation: {
+        getCurrentPosition: (success: PositionCallback) => success(position),
+      },
+    });
+
+    service.loadNearbyGarages();
+
+    const firstReq = httpTesting.expectOne(
+      (candidate) =>
+        candidate.url ===
+          'https://estaciona-ai-app-dweefuc2eqckdwfn.brazilsouth-01.azurewebsites.net/garages/nearby' &&
+        candidate.params.get('radius') === '2',
+    );
+    firstReq.flush({ content: [], totalElements: 0, totalPages: 0, size: 50, number: 0 });
+
+    expect(service.mapFilters().maxRadiusKm).toBe(10);
+    expect(service.loading()).toBe(true);
+
+    const expandedReq = httpTesting.expectOne(
+      (candidate) =>
+        candidate.url ===
+          'https://estaciona-ai-app-dweefuc2eqckdwfn.brazilsouth-01.azurewebsites.net/garages/nearby' &&
+        candidate.params.get('radius') === '10',
+    );
+    expandedReq.flush({
+      content: [
+        {
+          id: 'expanded-garage-id',
+          name: 'Garagem Expandida',
+          address: 'Rua Expandida, 100',
+          pricePerHour: 11,
+          pricePerDay: 50,
+          distanceInKm: 4.5,
+        },
+      ],
+      totalElements: 1,
+      totalPages: 1,
+      size: 50,
+      number: 0,
+    });
+
+    expect(service.garages().map((g) => g.id)).toEqual(['expanded-garage-id']);
+    expect(service.usingMockGarages()).toBe(false);
+    expect(service.loading()).toBe(false);
+  });
+
+  it('keeps real empty list when both 2 km and expanded 10 km searches return empty', () => {
+    const position = {
+      coords: { latitude: -23.56, longitude: -46.65 },
+    } as GeolocationPosition;
+    vi.stubGlobal('navigator', {
+      geolocation: {
+        getCurrentPosition: (success: PositionCallback) => success(position),
+      },
+    });
+
+    service.loadNearbyGarages();
+
+    httpTesting
+      .expectOne(
+        (candidate) =>
+          candidate.url ===
+            'https://estaciona-ai-app-dweefuc2eqckdwfn.brazilsouth-01.azurewebsites.net/garages/nearby' &&
+          candidate.params.get('radius') === '2',
+      )
+      .flush({ content: [], totalElements: 0, totalPages: 0, size: 50, number: 0 });
+
+    httpTesting
+      .expectOne(
+        (candidate) =>
+          candidate.url ===
+            'https://estaciona-ai-app-dweefuc2eqckdwfn.brazilsouth-01.azurewebsites.net/garages/nearby' &&
+          candidate.params.get('radius') === '10',
+      )
+      .flush({ content: [], totalElements: 0, totalPages: 0, size: 50, number: 0 });
+
+    expect(service.mapFilters().maxRadiusKm).toBe(10);
+    expect(service.garages()).toEqual([]);
+    expect(service.usingMockGarages()).toBe(false);
     expect(service.loading()).toBe(false);
   });
 
