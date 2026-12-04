@@ -10,7 +10,7 @@ describe('Avatar', () => {
     }).compileComponents();
 
     fixture = TestBed.createComponent(Avatar);
-    fixture.componentRef.setInput('src', 'assets/images/png/kookie-piska-avatar.png');
+    fixture.componentRef.setInput('src', 'https://example.com/avatar.jpg');
     fixture.componentRef.setInput('alt', 'Pessoa');
     fixture.componentRef.setInput('size', 64);
     fixture.componentRef.setInput('status', 'online');
@@ -34,5 +34,34 @@ describe('Avatar', () => {
       fixture.nativeElement.querySelector('.avatar-verified');
 
     expect(badge?.getAttribute('src')).toBe('assets/icons/svg/check-circle-icon.svg');
+  });
+
+  it('should render initials fallback without an img element when src is empty', () => {
+    fixture.componentRef.setInput('src', '');
+    fixture.componentRef.setInput('name', 'Ana Souza');
+    fixture.detectChanges();
+
+    const host: HTMLElement = fixture.nativeElement;
+    expect(host.querySelector('.avatar-image')).toBeNull();
+    expect(host.querySelector('.avatar-fallback')?.textContent?.trim()).toBe('AS');
+  });
+
+  it('should fall back to initials when the image fails to load and recover on a new src', () => {
+    const host: HTMLElement = fixture.nativeElement;
+    const img = host.querySelector('.avatar-image') as HTMLImageElement | null;
+    expect(img).not.toBeNull();
+
+    img?.dispatchEvent(new Event('error'));
+    fixture.detectChanges();
+
+    expect(host.querySelector('.avatar-image')).toBeNull();
+    expect(host.querySelector('.avatar-fallback')?.textContent?.trim()).toBe('PE');
+
+    fixture.componentRef.setInput('src', 'https://example.com/recovered.jpg');
+    fixture.detectChanges();
+
+    expect(host.querySelector('.avatar-image')?.getAttribute('src')).toBe(
+      'https://example.com/recovered.jpg',
+    );
   });
 });

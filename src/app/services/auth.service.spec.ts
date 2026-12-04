@@ -186,4 +186,44 @@ describe('AuthService', () => {
     expect(resetReq.request.method).toBe('PATCH');
     resetReq.flush(null, { status: 204, statusText: 'No Content' });
   });
+
+  it('starts without a mocked avatar photo and maps photoUrl when returned by login', () => {
+    expect(service.currentUser().avatarUrl).toBe('');
+
+    service.login({ email: 'driver@example.com', password: 'secret123' }).subscribe();
+    httpTesting
+      .expectOne('https://estaciona-ai-app-dweefuc2eqckdwfn.brazilsouth-01.azurewebsites.net/auth/login')
+      .flush({
+        token: 'jwt-token',
+        tokenType: 'Bearer',
+        userId: 'user-123',
+        name: 'Motorista',
+        email: 'driver@example.com',
+        photoUrl: 'https://blob.example/login-avatar.png',
+      });
+
+    expect(service.currentUser().avatarUrl).toBe('https://blob.example/login-avatar.png');
+  });
+
+  it('clears avatarUrl cleanly when syncProfileFromApi receives null or empty photoUrl', () => {
+    service.syncProfileFromApi({
+      avatarUrl: 'https://blob.example/existing.png',
+    });
+    expect(service.currentUser().avatarUrl).toBe('https://blob.example/existing.png');
+
+    service.syncProfileFromApi({
+      name: 'Sem Foto',
+      avatarUrl: null,
+    });
+    expect(service.currentUser().name).toBe('Sem Foto');
+    expect(service.currentUser().avatarUrl).toBe('');
+
+    service.syncProfileFromApi({
+      avatarUrl: 'https://blob.example/restored.png',
+    });
+    service.syncProfileFromApi({
+      name: 'Mantém Foto',
+    });
+    expect(service.currentUser().avatarUrl).toBe('https://blob.example/restored.png');
+  });
 });

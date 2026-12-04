@@ -17,11 +17,6 @@
         (keydown.enter)="onSearchSubmit()">
       </app-input>
     </div>
-    <app-button
-      variant="filter"
-      (click)="onFilterClick()"
-      aria-label="Filtrar vagas">
-    </app-button>
   </div>
 
   <div class="app-header-actions">
@@ -81,10 +76,15 @@
     </div>
 
     <a routerLink="/profile" class="app-header-avatar-card" aria-label="Ir para o perfil">
-      <img
-        [src]="user().avatarUrl"
-        [alt]="user().name"
-        class="app-header-avatar-image" />
+      @if (avatarUrl()) {
+        <img
+          [src]="avatarUrl()"
+          [alt]="user().name"
+          class="app-header-avatar-image"
+          (error)="onAvatarError()" />
+      } @else {
+        <span class="app-header-avatar-fallback" aria-hidden="true">{{ userInitials() }}</span>
+      }
     </a>
   </div>
 </header>

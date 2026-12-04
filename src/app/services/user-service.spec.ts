@@ -164,4 +164,80 @@ describe('UserService', () => {
     expect(authService.currentUser().name).toBe('Usuário Mock');
     expect(authService.currentUser().avatarUrl).toBe('data:image/png;base64,abc');
   });
+
+  it('clears avatarUrl when API returns photoUrl null', () => {
+    authenticateApiUser();
+    authService.syncProfileFromApi({ avatarUrl: 'https://blob.example/stale.png' });
+
+    service.loadCurrentUserProfile();
+
+    httpTesting.expectOne('/api/users/usr-api-1').flush({
+      id: 'usr-api-1',
+      name: 'Ana Sem Foto',
+      email: 'ana@estaciona.ai',
+      phoneNumber: '11988887777',
+      photoUrl: null,
+    });
+    httpTesting.expectOne('/api/drivers/usr-api-1/rating').flush({
+      driverId: 'usr-api-1',
+      averageRating: 5,
+      totalReviews: 1,
+    });
+
+    expect(authService.currentUser().avatarUrl).toBe('');
+  });
+
+  it('deduplicates calls in the same API session and reloads after logout and re-login', () => {
+    authenticateApiUser();
+
+    service.loadCurrentUserProfile();
+    service.loadCurrentUserProfile();
+
+    const firstUserReq = httpTesting.expectOne('/api/users/usr-api-1');
+    const firstRatingReq = httpTesting.expectOne('/api/drivers/usr-api-1/rating');
+    firstUserReq.flush({
+      id: 'usr-api-1',
+      name: 'Ana Souza',
+      email: 'ana@estaciona.ai',
+      phoneNumber: '11988887777',
+      photoUrl: 'https://blob.example/first.jpg',
+    });
+    firstRatingReq.flush({
+      driverId: 'usr-api-1',
+      averageRating: 4.8,
+      totalReviews: 4,
+    });
+
+    service.loadCurrentUserProfile();
+    httpTesting.expectNone('/api/users/usr-api-1');
+
+    authService.clearSession();
+    authenticateApiUser();
+    service.loadCurrentUserProfile();
+
+    const secondUserReq = httpTesting.expectOne('/api/users/usr-api-1');
+    const secondRatingReq = httpTesting.expectOne('/api/drivers/usr-api-1/rating');
+    secondUserReq.flush({
+      id: 'usr-api-1',
+      name: 'Ana Souza',
+      email: 'ana@estaciona.ai',
+      phoneNumber: '11988887777',
+      photoUrl: 'https://blob.example/second.jpg',
+    });
+    secondRatingReq.flush({
+      driverId: 'usr-api-1',
+      averageRating: 4.9,
+      totalReviews: 5,
+    });
+
+    expect(authService.currentUser().avatarUrl).toBe('https://blob.example/second.jpg');
+  });
+
+  it('does not call the API in mock session', () => {
+    authService.signInWithMockUser();
+
+    service.loadCurrentUserProfile();
+
+    httpTesting.expectNone('/api/users/mock-google-user');
+  });
 });

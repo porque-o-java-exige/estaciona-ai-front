@@ -8,7 +8,16 @@
 
   @if (authService.currentUser(); as user) {
     <section class="account-identity">
-      <img class="account-avatar" [src]="user.avatarUrl" [alt]="user.name" />
+      @if (hasAvatar(user.avatarUrl)) {
+        <img class="account-avatar" [src]="user.avatarUrl" [alt]="user.name" />
+      } @else {
+        <span
+          class="account-avatar account-avatar-fallback"
+          role="img"
+          [attr.aria-label]="user.name">
+          {{ getUserInitials(user.name) }}
+        </span>
+      }
       <div>
         <h2>{{ user.name }}</h2>
         <p>{{ user.email }}</p>
@@ -79,7 +88,7 @@
       <span><strong>Notificações</strong><small>Ativas</small></span>
       <img class="account-chevron" src="assets/icons/svg/chevron-left-icon.svg" alt="" aria-hidden="true" />
     </a>
-    <a routerLink="/list" class="account-link">
+    <a routerLink="/home" class="account-link">
       <span class="account-link-icon"><img src="assets/icons/svg/pin-icon.svg" alt="" /></span>
       <span><strong>Endereços salvos</strong><small>Casa, Trabalho</small></span>
       <img class="account-chevron" src="assets/icons/svg/chevron-left-icon.svg" alt="" aria-hidden="true" />
