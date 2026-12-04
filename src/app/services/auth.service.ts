@@ -190,6 +190,47 @@ export class AuthService {
     this.currentUser.set(DEFAULT_USER);
   }
 
+  syncProfileFromApi = (payload: {
+    name?: string | null;
+    email?: string | null;
+    phone?: string | null;
+    avatarUrl?: string | null;
+    rating?: number | null;
+    totalReviews?: number | null;
+  }): void => {
+    const cleanName = payload.name?.trim();
+    const cleanEmail = payload.email?.trim();
+    const cleanPhone = payload.phone?.trim();
+    const cleanAvatar = payload.avatarUrl?.trim();
+
+    this.currentUser.update((prev) => ({
+      ...prev,
+      name: cleanName || prev.name,
+      email: cleanEmail || prev.email,
+      phone: cleanPhone !== undefined ? cleanPhone : prev.phone,
+      avatarUrl: cleanAvatar || prev.avatarUrl,
+      rating:
+        typeof payload.rating === 'number' && Number.isFinite(payload.rating)
+          ? payload.rating
+          : prev.rating,
+      totalReviews:
+        typeof payload.totalReviews === 'number' && Number.isFinite(payload.totalReviews)
+          ? payload.totalReviews
+          : prev.totalReviews,
+    }));
+
+    const user = this.authenticatedUser();
+    if (user && (cleanName || cleanEmail)) {
+      const updatedUser = {
+        ...user,
+        name: cleanName || user.name,
+        email: cleanEmail || user.email,
+      };
+      this.authenticatedUser.set(updatedUser);
+      this.persistAuthenticatedUser(updatedUser);
+    }
+  };
+
   updateProfile = (payload: {
     name: string;
     email: string;
@@ -336,28 +377,113 @@ export class AuthService {
     name: string;
     address: string;
     pricePerHour: number;
+    pricePerDay?: number | null;
+    description?: string;
+    features?: string[];
     imageUrls: string[];
-  }): void => {
+    coverImageUrl?: string | null;
+    galleryImages?: string[];
+  }): UserGarage | null => {
     const cleanName = payload.name.trim();
     const cleanAddress = payload.address.trim();
     const imageUrls = payload.imageUrls.filter((imageUrl) => imageUrl.trim().length > 0);
-    if (!cleanName || !cleanAddress || imageUrls.length === 0) {
-      return;
+    if (!cleanName || !cleanAddress) {
+      return null;
     }
+
+    const coverImageUrl = payload.coverImageUrl?.trim() || imageUrls[0] || null;
+    const galleryImages =
+      payload.galleryImages?.filter((url) => url.trim().length > 0) ??
+      imageUrls.filter((url) => url !== coverImageUrl);
+    const mergedImages = [
+      ...(coverImageUrl ? [coverImageUrl] : []),
+      ...galleryImages.filter((url) => url !== coverImageUrl),
+    ];
+    const fallbackImage = mergedImages[0] ?? 'assets/images/png/garage-outdoor.png';
 
     const newGarage: UserGarage = {
       id: `own-gar-${Date.now()}`,
       name: cleanName,
       address: cleanAddress,
       pricePerHour: payload.pricePerHour > 0 ? payload.pricePerHour : 10,
+      pricePerDay: payload.pricePerDay ?? null,
+      description: payload.description?.trim() ?? '',
+      features: payload.features ?? [],
       monthlyEarnings: 0,
       totalBookings: 0,
       isActive: true,
-      imageUrl: imageUrls[0],
-      imageUrls,
+      imageUrl: fallbackImage,
+      imageUrls: mergedImages.length > 0 ? mergedImages : [fallbackImage],
+      coverImageUrl,
+      galleryImages,
+      isMock: true,
     };
 
     this.ownedGarages.update((list) => [...list, newGarage]);
+    return newGarage;
+  };
+
+  updateOwnedGarage = (
+    garageId: string,
+    payload: {
+      name: string;
+      address: string;
+      pricePerHour: number;
+      pricePerDay?: number | null;
+      description?: string;
+      features?: string[];
+      imageUrls: string[];
+      coverImageUrl?: string | null;
+      galleryImages?: string[];
+    },
+  ): UserGarage | null => {
+    const cleanName = payload.name.trim();
+    const cleanAddress = payload.address.trim();
+    if (!cleanName || !cleanAddress) {
+      return null;
+    }
+
+    let updatedGarage: UserGarage | null = null;
+    this.ownedGarages.update((list) =>
+      list.map((garage) => {
+        if (garage.id !== garageId) {
+          return garage;
+        }
+        const imageUrls = payload.imageUrls.filter((url) => url.trim().length > 0);
+        const coverImageUrl =
+          payload.coverImageUrl !== undefined
+            ? payload.coverImageUrl?.trim() || null
+            : garage.coverImageUrl ?? garage.imageUrl;
+        const galleryImages =
+          payload.galleryImages?.filter((url) => url.trim().length > 0) ??
+          imageUrls.filter((url) => url !== coverImageUrl);
+        const mergedImages = [
+          ...(coverImageUrl ? [coverImageUrl] : []),
+          ...galleryImages.filter((url) => url !== coverImageUrl),
+        ];
+        const primaryImage = mergedImages[0] ?? garage.imageUrl;
+        updatedGarage = {
+          ...garage,
+          name: cleanName,
+          address: cleanAddress,
+          pricePerHour: payload.pricePerHour > 0 ? payload.pricePerHour : garage.pricePerHour,
+          pricePerDay: payload.pricePerDay ?? null,
+          description: payload.description?.trim() ?? garage.description ?? '',
+          features: payload.features ?? garage.features ?? [],
+          imageUrl: primaryImage,
+          imageUrls: mergedImages.length > 0 ? mergedImages : [primaryImage],
+          coverImageUrl,
+          galleryImages,
+        };
+        return updatedGarage;
+      }),
+    );
+
+    return updatedGarage;
+  };
+
+  removeOwnedGarage = (garageId: string): void => {
+    this.ownedGarages.update((list) => list.filter((garage) => garage.id !== garageId));
   };
 
   toggleSetting = (key: keyof UserSettings): void => {

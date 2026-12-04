@@ -7,40 +7,71 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { FormsModule } from '@angular/forms';
+import {
+  FormControl,
+  FormGroup,
+  FormsModule,
+  ReactiveFormsModule,
+  Validators,
+} from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { Footer } from '../../components/organisms/footer/footer';
 import { ProfileOverview } from '../../components/organisms/profile-overview/profile-overview';
 import { ProfileTabsContent } from '../../components/organisms/profile-tabs-content/profile-tabs-content';
 import { AuthService } from '../../services/auth.service';
 import { FeedbackService } from '../../services/feedback.service';
+import { GarageService } from '../../services/garage.service';
+import { UserService } from '../../services/user-service';
 import { VehicleService } from '../../services/vehicle.service';
 
 @Component({
   selector: 'app-profile-page',
   standalone: true,
-  imports: [FormsModule, RouterLink, Footer, ProfileOverview, ProfileTabsContent],
+  imports: [
+    FormsModule,
+    ReactiveFormsModule,
+    RouterLink,
+    Footer,
+    ProfileOverview,
+    ProfileTabsContent,
+  ],
   templateUrl: './profile-page.html',
   styleUrl: './profile-page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ProfilePage {
   readonly authService = inject(AuthService);
+  readonly userService = inject(UserService);
+  readonly garageService = inject(GarageService);
   readonly vehicleService = inject(VehicleService);
   readonly vehicleCount = computed(() => this.vehicleService.vehicles().length);
+  readonly garageCount = computed(() => this.garageService.ownerGarages().length);
   private readonly feedback = inject(FeedbackService);
 
   constructor() {
     this.vehicleService.loadVehicles();
+    this.userService.loadCurrentUserProfile();
+    this.garageService.loadOwnerGarages();
   }
 
   editDialogRef = viewChild<ElementRef<HTMLDialogElement>>('editProfileDialog');
   rechargeDialogRef = viewChild<ElementRef<HTMLDialogElement>>('rechargeDialog');
 
-  editName = signal<string>('');
-  editEmail = signal<string>('');
-  editPhone = signal<string>('');
+  readonly editProfileForm = new FormGroup({
+    name: new FormControl('', {
+      nonNullable: true,
+      validators: [Validators.required, Validators.maxLength(120)],
+    }),
+    email: new FormControl('', {
+      nonNullable: true,
+      validators: [Validators.required, Validators.email],
+    }),
+    phone: new FormControl('', { nonNullable: true }),
+    password: new FormControl('', { nonNullable: true }),
+  });
+
   editAvatarUrl = signal<string | null>(null);
+  selectedAvatarFile = signal<File | null>(null);
 
   rechargeAmount = signal<number>(50);
   editFormError = signal<string | null>(null);
@@ -48,10 +79,14 @@ export class ProfilePage {
 
   openEditModal = (): void => {
     this.editFormError.set(null);
+    this.selectedAvatarFile.set(null);
     const user = this.authService.currentUser();
-    this.editName.set(user.name);
-    this.editEmail.set(user.email);
-    this.editPhone.set(user.phone);
+    this.editProfileForm.reset({
+      name: user.name,
+      email: user.email,
+      phone: user.phone,
+      password: '',
+    });
     this.editAvatarUrl.set(user.avatarUrl);
 
     const dialog = this.editDialogRef()?.nativeElement;
@@ -65,6 +100,7 @@ export class ProfilePage {
     if (dialog?.open) {
       dialog.close();
     }
+    this.selectedAvatarFile.set(null);
   };
 
   onAvatarSelected = async (event: Event): Promise<void> => {
@@ -87,27 +123,62 @@ export class ProfilePage {
 
     try {
       this.editAvatarUrl.set(await this.readImageFile(file));
+      this.selectedAvatarFile.set(file);
     } catch (error) {
       this.editFormError.set(
-        error instanceof Error ? error.message : 'Não foi possível carregar a foto. Tente novamente.',
+        error instanceof Error
+          ? error.message
+          : 'Não foi possível carregar a foto. Tente novamente.',
       );
     }
   };
 
   submitEditProfile = (): void => {
     this.editFormError.set(null);
-    if (!this.editName().trim() || !this.editEmail().trim()) {
+    const { name, email, phone, password } = this.editProfileForm.getRawValue();
+    const cleanName = name.trim();
+    const cleanEmail = email.trim();
+    const cleanPhone = phone.trim();
+    const cleanPassword = password.trim();
+
+    if (!cleanName || !cleanEmail) {
+      this.editProfileForm.markAllAsTouched();
       this.editFormError.set('Preencha seu nome e e-mail.');
       return;
     }
-    this.authService.updateProfile({
-      name: this.editName(),
-      email: this.editEmail(),
-      phone: this.editPhone(),
-      avatarUrl: this.editAvatarUrl() ?? undefined,
-    });
-    this.closeEditModal();
-    this.feedback.showSuccess('Perfil atualizado com sucesso.');
+    if (this.editProfileForm.controls.email.hasError('email')) {
+      this.editFormError.set('Informe um e-mail válido.');
+      return;
+    }
+    if (cleanPassword.length > 0 && (cleanPassword.length < 6 || cleanPassword.length > 18)) {
+      this.editFormError.set('A senha deve ter entre 6 e 18 caracteres.');
+      return;
+    }
+
+    this.userService
+      .saveProfile(
+        {
+          name: cleanName,
+          email: cleanEmail,
+          phoneNumber: cleanPhone || '11999998888',
+          ...(cleanPassword.length >= 6 ? { password: cleanPassword } : {}),
+        },
+        {
+          photoFile: this.selectedAvatarFile(),
+          previewAvatarUrl: this.editAvatarUrl(),
+        },
+      )
+      .subscribe({
+        next: () => {
+          this.closeEditModal();
+          this.feedback.showSuccess('Perfil atualizado com sucesso.');
+        },
+        error: () => {
+          this.editFormError.set(
+            this.userService.errorMessage() ?? 'Não foi possível atualizar seu perfil.',
+          );
+        },
+      });
   };
 
   openRechargeModal = (): void => {

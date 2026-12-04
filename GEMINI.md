@@ -11,13 +11,13 @@ Este arquivo orienta agentes de código, incluindo o Antigravity CLI. Consulte o
 - Mantenha tipos explícitos, padrões e idioma usados pelo código; prefira mensagens em português para a interface.
 - O `authGuard` e as rotas protegidas já existem. Não recrie nem altere guards, salvo pedido explícito.
 - Não presuma que uma operação demonstrada com mocks foi persistida no backend.
-- Antes de alterar endpoints, payloads ou respostas, confira [`api-docs (2).yaml`](./api-docs%20%282%29.yaml) e compare com o serviço consumidor.
+- Antes de alterar endpoints, payloads ou respostas, confira [`.agents/memory/openapi.yaml`](./.agents/memory/openapi.yaml) e compare com o serviço consumidor.
 - Não registre tokens, senhas ou credenciais de teste em código ou documentação.
 
 ## Tecnologias e comandos
 
 - Aplicação web Angular standalone. Os pacotes principais `@angular/core`, `common`, `compiler`, `forms`, `platform-browser` e `router` estão na linha 22; o `@angular/cli` declarado está na linha 21.
-- TypeScript 6, RxJS 7, SCSS; testes com o builder de testes do Angular e Vitest/jsdom.
+- TypeScript 6, RxJS 7, SCSS puro (tokens do Figma documentados em [`DESIGN.md`](./DESIGN.md) e implementados em `src/styles/_variables.scss` e `src/styles/global.scss`), Leaflet + OpenStreetMap + Nominatim (`GeocodingService`); testes com o builder de testes do Angular e Vitest/jsdom.
 - Scripts definidos em `package.json`:
   - `npm start` — servidor local Angular (normalmente `http://localhost:4200/`).
   - `npm run build` — build.
@@ -40,7 +40,7 @@ Este arquivo orienta agentes de código, incluindo o Antigravity CLI. Consulte o
 ## Rotas principais
 
 - `/login` e `/sign-in`: autenticação; `/sign-up`: cadastro.
-- `/home`, `/list`, `/list/:id` e `/list/details`: início, garagens e detalhes.
+- `/home`, `/list/:id` e `/list/details`: início, mapa/garagens e detalhes.
 - `/booking`, `/payment`, `/payment/pix` e `/payment/history`: reservas e pagamento.
 - `/profile`, `/profile/account` e `/profile/coming-soon`: área de perfil.
 - `/chat` e rotas filhas: conversa.
@@ -49,12 +49,13 @@ Este arquivo orienta agentes de código, incluindo o Antigravity CLI. Consulte o
 
 ## API e autenticação
 
-- A base é definida centralmente por `API_BASE_URL` em `src/app/services/api-base-url.ts`:
-  `https://estaciona-ai-app-dweefuc2eqckdwfn.brazilsouth-01.azurewebsites.net`
-- O contrato disponível é `api-docs (2).yaml`. Os serviços montam as URLs a partir da base central.
+- A base é definida centralmente por `API_BASE_URL` em `src/app/services/api-base-url.ts` a partir de `src/environments/environment.ts`:
+  - Produção (`ng build`): `https://estaciona-ai-app-dweefuc2eqckdwfn.brazilsouth-01.azurewebsites.net`.
+  - Desenvolvimento local (`npm start` / `ng serve` com `development-serve`): `/api` (`src/environments/environment.development.ts`), redirecionado via `proxy.conf.json` para o backend no Azure (evitando CORS local).
+- O contrato oficial disponível está em [`.agents/memory/openapi.yaml`](./.agents/memory/openapi.yaml). Os serviços montam as URLs a partir da base central.
 - `AuthService` usa `POST /auth/login`, `POST /users` para cadastro e `POST /auth/logout`. O JWT e dados da sessão ficam no `localStorage`; a validade local é de 7 dias.
-- `authInterceptor` anexa `Authorization: Bearer ...` às chamadas protegidas à API. Login, cadastro e `GET /garages`/`GET /garages/nearby` são tratados como públicos. Em `401` numa chamada protegida real, limpa a sessão e navega para `/login`; `403` não encerra a sessão.
-- O OpenAPI declara `/garages/nearby` público e requer `lat`, `lng` e paginação (o serviço também envia `radius`, `page`, `size` e `sort`). Houve resposta `403` desse endpoint mesmo sem Bearer; nesse caso, o cliente usa fallback de garagens. Não atribua automaticamente esse comportamento ao token.
+- `authInterceptor` anexa `Authorization: Bearer ...` às chamadas protegidas à API (tanto para base `/api` quanto absoluta). São tratadas como públicas: `POST /auth/login`, `POST /users`, `POST /users/forgot-password`, `PATCH /users/reset-password`, `GET /garages`, `GET /garages/nearby`, `GET /garages/{id}`, `/rating` e `/reviews` (mantendo `GET /garages/owner` protegido). Em `401` numa chamada protegida real, limpa a sessão e navega para `/login`; `403` não encerra a sessão.
+- O OpenAPI declara `/garages/nearby` público e requer `lat`, `lng` e paginação (`radius`, `page`, `size`, sem `sort` para compatibilidade com a `nativeQuery` atual do backend). Em caso de erro ou indisponibilidade da API, o cliente usa fallback de garagens. Não atribua automaticamente erros desse endpoint ao token.
 - `VehicleService`: `GET/POST /vehicles`, `PUT/DELETE /vehicles/{id}`.
 - `GarageService`: lista (`GET /garages`), busca próxima, detalhes (`GET /garages/{id}`), avaliações (`GET /garages/{id}/rating` e `/reviews`).
 - `BookingService`: `GET /bookings`, `GET /bookings/{id}`, `POST /bookings`, `PATCH /bookings/{id}/cancel`.

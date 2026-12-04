@@ -216,23 +216,26 @@ describe('ProfileTabsContent', () => {
     expect(component.vehicleIcon('van')).toBe('assets/icons/png/van-icon.png');
   });
 
-  it('should require a garage photo before creating the garage', () => {
-    component.newGarageName.set('Garagem nova');
-    component.newGarageAddress.set('Rua Exemplo, 100');
-    const garageCount = component.authService.ownedGarages().length;
+  it('should require a garage photo before creating the garage', async () => {
+    component.garageForm.patchValue({
+      name: 'Garagem nova',
+      address: 'Rua Exemplo, 100',
+      pricePerHour: '10',
+    });
+    const garageCount = component.garageService.ownerGarages().length;
 
-    component.submitNewGarage();
+    await component.submitNewGarage();
 
-    expect(component.authService.ownedGarages()).toHaveLength(garageCount);
+    expect(component.garageService.ownerGarages()).toHaveLength(garageCount);
     expect(component.garageImageError()).toBe('Adicione pelo menos uma foto da garagem.');
   });
 
   it('should show garage information in the details modal', () => {
     component.selectTab('garagens');
     fixture.detectChanges();
-    const garage = component.authService.ownedGarages()[0];
+    const garage = component.garageService.ownerGarages()[0];
     const dialog = fixture.nativeElement.querySelector(
-      '[aria-labelledby="garage-detail-title"]'
+      '[aria-labelledby="garage-detail-title"]',
     ) as HTMLDialogElement;
     Object.defineProperty(dialog, 'showModal', {
       value: () => dialog.setAttribute('open', ''),
@@ -245,7 +248,6 @@ describe('ProfileTabsContent', () => {
     expect(dialog.textContent).toContain(garage.name);
     expect(dialog.textContent).toContain(garage.address);
     expect(dialog.textContent).toContain('Reservas');
-    expect(fixture.nativeElement.textContent).toContain('Ver detalhes');
     expect(dialog.querySelector('.garage-detail-close')?.getAttribute('aria-label')).toBe(
       'Fechar detalhes da vaga',
     );
@@ -254,34 +256,52 @@ describe('ProfileTabsContent', () => {
     );
   });
 
-  it('should register all uploaded garage photos and show them in its carousel', async () => {
-    const fileInput = document.createElement('input');
+  it('should register cover and gallery garage photos, features, and allow editing and deleting in mock session', async () => {
+    const coverInput = document.createElement('input');
+    const coverFile = new File(['cover'], 'garage-cover.png', { type: 'image/png' });
+    Object.defineProperty(coverInput, 'files', { value: [coverFile] });
+
+    const galleryInput = document.createElement('input');
     const photos = [
       new File(['first'], 'garage-front.png', { type: 'image/png' }),
       new File(['second'], 'garage-inside.png', { type: 'image/png' }),
     ];
-    Object.defineProperty(fileInput, 'files', { value: photos });
+    Object.defineProperty(galleryInput, 'files', { value: photos });
 
-    await component.onGarageImagesSelected({ target: fileInput } as unknown as Event);
+    await component.onGarageCoverSelected({ target: coverInput } as unknown as Event);
+    await component.onGarageImagesSelected({ target: galleryInput } as unknown as Event);
 
-    expect(component.newGarageImages()).toHaveLength(2);
-    component.newGarageName.set('Garagem nova');
-    component.newGarageAddress.set('Rua Exemplo, 100');
-    component.submitNewGarage();
+    expect(component.garageCoverImage()?.name).toBe('garage-cover.png');
+    expect(component.garageGalleryImages()).toHaveLength(2);
+
+    component.garageForm.patchValue({
+      name: 'Garagem nova',
+      address: 'Rua Exemplo, 100',
+      description: 'Coberta com câmera',
+      pricePerHour: '12',
+      pricePerDay: '45',
+    });
+    component.featureInput.set('Coberta');
+    component.addGarageFeature();
+
+    await component.submitNewGarage();
     expect(TestBed.inject(FeedbackService).current()?.message).toBe(
-      'Garagem cadastrada com sucesso.'
+      'Garagem cadastrada com sucesso.',
     );
 
-    const garage = component.authService.ownedGarages().at(-1);
+    const garage = component.garageService.ownerGarages().at(-1);
     if (!garage) {
       throw new Error('The garage should be added after valid photos are uploaded.');
     }
-    expect(garage?.imageUrls).toHaveLength(2);
-    expect(garage?.imageUrl).toBe(garage?.imageUrls[0]);
-    expect(component.garageImages(garage)).toHaveLength(2);
-    expect(component.garageImageIndex(garage.id, 2)).toBe(0);
+    expect(garage.imageUrls).toHaveLength(3);
+    expect(garage.features).toEqual(['Coberta']);
+    expect(component.garageImages(garage)).toHaveLength(3);
+    expect(component.garageImageIndex(garage.id, 3)).toBe(0);
 
-    component.changeGarageImage(garage.id, 2, 1);
-    expect(component.garageImageIndex(garage.id, 2)).toBe(1);
+    component.changeGarageImage(garage.id, 3, 1);
+    expect(component.garageImageIndex(garage.id, 3)).toBe(1);
+
+    component.deleteOwnedGarage(garage.id, new Event('click'));
+    expect(component.garageService.ownerGarages().some((item) => item.id === garage.id)).toBe(false);
   });
 });
