@@ -180,10 +180,26 @@ export function getAuthErrorMessage(error: unknown, action: AuthAction): string 
       }
       return 'Verifique os dados informados';
     case 401:
-    case 403:
       return action === 'login'
         ? 'E-mail ou senha inválidos'
         : 'Não foi possível autenticar. Tente novamente.';
+    case 403:
+      if (action === 'login') {
+        return 'E-mail ou senha inválidos';
+      }
+      if (action === 'reset-password') {
+        return (
+          apiMessage ??
+          'Verifique o código de 6 dígitos e use uma nova senha entre 9 e 18 caracteres.'
+        );
+      }
+      if (action === 'forgot-password') {
+        return (
+          apiMessage ??
+          'Não foi possível enviar o código. Verifique o e-mail informado e tente novamente.'
+        );
+      }
+      return 'Não foi possível autenticar. Tente novamente.';
     case 404:
       if (action === 'reset-password') {
         return apiMessage ?? 'E-mail não encontrado ou código expirado.';

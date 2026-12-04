@@ -12,7 +12,13 @@ import { Router, RouterLink } from '@angular/router';
 import { Button } from '../../components/atoms/button/button';
 import { Input } from '../../components/atoms/input/input';
 import { Logo } from '../../components/atoms/logo/logo';
-import { AuthService } from '../../services/auth.service';
+import {
+  AuthService,
+  normalizeAuthEmail,
+  RESET_PASSWORD_MAX_LENGTH,
+  RESET_PASSWORD_MIN_LENGTH,
+  sanitizeOtpCode,
+} from '../../services/auth.service';
 import { getAuthErrorMessage } from '../../services/auth-error-message';
 import { FeedbackService } from '../../services/feedback.service';
 
@@ -62,8 +68,8 @@ export class ForgotPasswordPage {
         nonNullable: true,
         validators: [
           Validators.required,
-          Validators.minLength(6),
-          Validators.maxLength(18),
+          Validators.minLength(RESET_PASSWORD_MIN_LENGTH),
+          Validators.maxLength(RESET_PASSWORD_MAX_LENGTH),
         ],
       }),
       confirmPassword: new FormControl('', {
@@ -78,7 +84,7 @@ export class ForgotPasswordPage {
     this.resetForm.controls.code.valueChanges
       .pipe(takeUntilDestroyed())
       .subscribe((value) => {
-        const sanitized = value.replace(/\D/g, '').slice(0, 6);
+        const sanitized = sanitizeOtpCode(value);
         if (sanitized !== value) {
           this.resetForm.controls.code.setValue(sanitized, { emitEvent: false });
         }
@@ -100,7 +106,7 @@ export class ForgotPasswordPage {
       return;
     }
 
-    const email = trimmedEmail.toLowerCase();
+    const email = normalizeAuthEmail(trimmedEmail);
     this.isSubmitting.set(true);
 
     this.authService.forgotPassword({ email }).subscribe({
@@ -123,7 +129,7 @@ export class ForgotPasswordPage {
   handleResendCode(): void {
     this.formError.set('');
     this.formSuccess.set('');
-    const email = this.submittedEmail() || this.emailForm.controls.email.value.trim().toLowerCase();
+    const email = this.submittedEmail() || normalizeAuthEmail(this.emailForm.controls.email.value);
     if (!email || this.isBusy()) {
       return;
     }
@@ -153,7 +159,7 @@ export class ForgotPasswordPage {
       return;
     }
 
-    const email = this.submittedEmail() || this.emailForm.controls.email.value.trim().toLowerCase();
+    const email = this.submittedEmail() || normalizeAuthEmail(this.emailForm.controls.email.value);
     const { code, newPassword } = this.resetForm.getRawValue();
     this.isSubmitting.set(true);
 
@@ -206,10 +212,10 @@ export class ForgotPasswordPage {
       return 'O código deve conter 6 dígitos numéricos';
     }
     if (field === 'newPassword' && control.hasError('minlength')) {
-      return 'A nova senha deve ter no mínimo 6 caracteres';
+      return `A nova senha deve ter no mínimo ${RESET_PASSWORD_MIN_LENGTH} caracteres`;
     }
     if (field === 'newPassword' && control.hasError('maxlength')) {
-      return 'A nova senha deve ter no máximo 18 caracteres';
+      return `A nova senha deve ter no máximo ${RESET_PASSWORD_MAX_LENGTH} caracteres`;
     }
     if (field === 'confirmPassword' && this.resetForm.hasError('passwordMismatch')) {
       return 'As senhas não conferem';

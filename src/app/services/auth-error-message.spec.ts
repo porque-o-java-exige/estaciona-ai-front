@@ -42,5 +42,11 @@ describe('getAuthErrorMessage', () => {
         'reset-password',
       ),
     ).toBe('Código expirado.');
+    expect(
+      getAuthErrorMessage(new HttpErrorResponse({ status: 403 }), 'reset-password'),
+    ).toBe('Verifique o código de 6 dígitos e use uma nova senha entre 9 e 18 caracteres.');
+    expect(
+      getAuthErrorMessage(new HttpErrorResponse({ status: 403 }), 'forgot-password'),
+    ).toBe('Não foi possível enviar o código. Verifique o e-mail informado e tente novamente.');
   });
 });

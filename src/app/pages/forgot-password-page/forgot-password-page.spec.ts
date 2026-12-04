@@ -73,13 +73,13 @@ describe('ForgotPasswordPage', () => {
     expect(component.resetForm.controls.code.value).toBe('123456');
 
     component.resetForm.controls.code.setValue('123');
-    component.resetForm.controls.newPassword.setValue('12345');
+    component.resetForm.controls.newPassword.setValue('12345678');
     component.resetForm.controls.confirmPassword.setValue('different');
     component.handleResetPassword();
 
     expect(component.getResetFieldError('code')).toBe('O código deve conter 6 dígitos numéricos');
     expect(component.getResetFieldError('newPassword')).toBe(
-      'A nova senha deve ter no mínimo 6 caracteres',
+      'A nova senha deve ter no mínimo 9 caracteres',
     );
     expect(component.getResetFieldError('confirmPassword')).toBe('As senhas não conferem');
 
@@ -87,6 +87,29 @@ describe('ForgotPasswordPage', () => {
     expect(component.getResetFieldError('newPassword')).toBe(
       'A nova senha deve ter no máximo 18 caracteres',
     );
+  });
+
+  it('extracts formatted pasted OTP codes and accepts 9-character passwords', () => {
+    const navigate = vi.spyOn(router, 'navigate').mockResolvedValue(true);
+
+    component.step.set(2);
+    component.submittedEmail.set('driver@example.com');
+    component.resetForm.controls.code.setValue('Código: 654-321');
+    expect(component.resetForm.controls.code.value).toBe('654321');
+
+    component.resetForm.controls.newPassword.setValue('123456789');
+    component.resetForm.controls.confirmPassword.setValue('123456789');
+    component.handleResetPassword();
+
+    const req = httpTesting.expectOne('/api/users/reset-password');
+    expect(req.request.method).toBe('PATCH');
+    expect(req.request.body).toEqual({
+      email: 'driver@example.com',
+      code: '654321',
+      newPassword: '123456789',
+    });
+    req.flush(null, { status: 204, statusText: 'No Content' });
+    expect(navigate).toHaveBeenCalledWith(['/sign-in']);
   });
 
   it('resets the password, shows feedback, and navigates to /sign-in on success', () => {
