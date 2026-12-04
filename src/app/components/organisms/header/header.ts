@@ -36,10 +36,28 @@ export class Header {
   private readonly garageService = inject(GarageService);
   private readonly router = inject(Router);
 
+  private readonly failedAvatarUrl = signal<string>('');
+
   user = this.authService.currentUser;
   searchQuery = this.garageService.searchQuery;
   isNotificationsOpen = signal<boolean>(false);
   notificationsDialogRef = viewChild<ElementRef<HTMLDialogElement>>('notificationsDialog');
+
+  avatarUrl = computed(() => {
+    const url = this.user().avatarUrl?.trim() ?? '';
+    return url && url !== this.failedAvatarUrl() ? url : '';
+  });
+
+  userInitials = computed(() => {
+    const parts = (this.user().name ?? '').trim().split(/\s+/).filter(Boolean);
+    if (parts.length === 0) {
+      return 'U';
+    }
+    if (parts.length === 1) {
+      return parts[0].slice(0, 2).toUpperCase();
+    }
+    return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+  });
 
   notifications = signal<HeaderNotification[]>([
     {
@@ -72,7 +90,6 @@ export class Header {
     () => this.notifications().filter((item) => !item.read).length
   );
 
-  filterClick = output<void>();
   notificationClick = output<void>();
 
   onSearchChange = (value: string): void => {
@@ -86,9 +103,8 @@ export class Header {
     }
   };
 
-  onFilterClick = (): void => {
-    this.filterClick.emit();
-    this.router.navigate(['/list']);
+  onAvatarError = (): void => {
+    this.failedAvatarUrl.set(this.user().avatarUrl?.trim() ?? '');
   };
 
   onNotificationClick = (): void => {

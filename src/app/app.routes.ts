@@ -21,6 +21,7 @@ export const routes: Routes = [
   { path: 'sign-up', component: SignUpPage },
   { path: 'forgot-password', component: ForgotPasswordPage },
   { path: 'home', component: HomePage, canActivate: [authGuard] },
+  { path: 'list', redirectTo: 'home', pathMatch: 'full' },
   { path: 'list/details', component: GarageDetailsPage, canActivate: [authGuard] },
   { path: 'list/:id', component: GarageDetailsPage, canActivate: [authGuard] },
   { path: 'booking', component: BookingPage, canActivate: [authGuard] },

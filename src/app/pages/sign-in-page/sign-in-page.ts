@@ -12,6 +12,7 @@ import { Logo } from '../../components/atoms/logo/logo';
 import { AuthService } from '../../services/auth.service';
 import { getAuthErrorMessage } from '../../services/auth-error-message';
 import { FeedbackService } from '../../services/feedback.service';
+import { UserService } from '../../services/user-service';
 
 @Component({
   selector: 'app-sign-in-page',
@@ -22,6 +23,7 @@ import { FeedbackService } from '../../services/feedback.service';
 })
 export class SignInPage {
   private readonly authService = inject(AuthService);
+  private readonly userService = inject(UserService);
   private readonly router = inject(Router);
   private readonly feedback = inject(FeedbackService);
 
@@ -51,6 +53,7 @@ export class SignInPage {
     this.isSubmitting.set(true);
     this.authService.login(this.form.getRawValue()).subscribe({
       next: () => {
+        this.userService.loadCurrentUserProfile();
         this.feedback.showSuccess('Login realizado com sucesso.');
         void this.router.navigate(['/home']);
       },

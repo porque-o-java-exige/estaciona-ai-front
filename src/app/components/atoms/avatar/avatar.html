@@ -1,4 +1,18 @@
-<img class="avatar-image" [src]="src()" [alt]="alt()" />
+@if (hasImage()) {
+  <img
+    class="avatar-image"
+    [src]="normalizedSrc()"
+    [alt]="accessibleLabel()"
+    (error)="onImageError()" />
+} @else {
+  <span
+    class="avatar-fallback"
+    role="img"
+    [attr.aria-label]="accessibleLabel()"
+    [style.font-size.px]="fallbackFontSize()">
+    {{ initials() }}
+  </span>
+}
 
 @if (status()) {
   <span class="avatar-status" [class]="status()" aria-hidden="true"></span>

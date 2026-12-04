@@ -38,10 +38,13 @@
     <div class="dialog-field avatar-field">
       <span>Foto de perfil</span>
       <div class="avatar-edit-row">
-        <img
+        <app-avatar
           class="edit-avatar-preview"
           [src]="editAvatarUrl() ?? authService.currentUser().avatarUrl"
-          [alt]="'Foto de ' + editProfileForm.controls.name.value" />
+          [name]="editProfileForm.controls.name.value || authService.currentUser().name"
+          [alt]="'Foto de ' + (editProfileForm.controls.name.value || authService.currentUser().name)"
+          [size]="72">
+        </app-avatar>
         <label class="avatar-upload-button">
           <span>Escolher foto</span>
           <input

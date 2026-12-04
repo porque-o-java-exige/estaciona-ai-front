@@ -24,7 +24,7 @@ const DEFAULT_USER: UserResponse = {
   name: 'Lucas Ferreira',
   email: 'lucas.ferreira@email.com',
   phone: '5511988887777',
-  avatarUrl: 'assets/images/png/kookie-piska-avatar.png',
+  avatarUrl: '',
   balance: 23.5,
   rating: 4.9,
   totalReviews: 400,
@@ -140,6 +140,7 @@ export class AuthService {
   readonly accessToken = signal<string | null>(null);
   readonly sessionExpiresAt = signal<number | null>(null);
   readonly authenticatedUser = signal<AuthenticatedUser | null>(null);
+  readonly sessionVersion = signal(0);
   currentUser = signal<UserResponse>(DEFAULT_USER);
   isAuthenticated = computed(() => this.authMode() !== null);
   isMockSession = computed(() => this.authMode() === 'mock');
@@ -248,6 +249,7 @@ export class AuthService {
     this.sessionExpiresAt.set(null);
     this.authenticatedUser.set(null);
     this.currentUser.set(DEFAULT_USER);
+    this.sessionVersion.update((version) => version + 1);
   }
 
   syncProfileFromApi = (payload: {
@@ -261,14 +263,15 @@ export class AuthService {
     const cleanName = payload.name?.trim();
     const cleanEmail = payload.email?.trim();
     const cleanPhone = payload.phone?.trim();
-    const cleanAvatar = payload.avatarUrl?.trim();
+    const hasAvatarUrl = payload.avatarUrl !== undefined;
+    const cleanAvatar = payload.avatarUrl?.trim() ?? '';
 
     this.currentUser.update((prev) => ({
       ...prev,
       name: cleanName || prev.name,
       email: cleanEmail || prev.email,
       phone: cleanPhone !== undefined ? cleanPhone : prev.phone,
-      avatarUrl: cleanAvatar || prev.avatarUrl,
+      avatarUrl: hasAvatarUrl ? cleanAvatar : prev.avatarUrl,
       rating:
         typeof payload.rating === 'number' && Number.isFinite(payload.rating)
           ? payload.rating
@@ -570,6 +573,7 @@ export class AuthService {
       name: response.name,
       email: response.email,
     };
+    const photoUrl = this.extractPhotoUrl(response);
     const expiresAt = Date.now() + AUTH_SESSION_DURATION_MS;
 
     if (typeof window !== 'undefined') {
@@ -583,7 +587,8 @@ export class AuthService {
     this.accessToken.set(response.token);
     this.sessionExpiresAt.set(expiresAt);
     this.authenticatedUser.set(user);
-    this.currentUser.set(this.toProfile(user));
+    this.currentUser.set(this.toProfile(user, photoUrl));
+    this.sessionVersion.update((version) => version + 1);
     this.scheduleExpiry(expiresAt);
   }
 
@@ -633,6 +638,7 @@ export class AuthService {
     this.sessionExpiresAt.set(expiresAt);
     this.authenticatedUser.set(user);
     this.currentUser.set(this.toProfile(user));
+    this.sessionVersion.update((version) => version + 1);
     this.scheduleExpiry(expiresAt);
   }
 
@@ -658,12 +664,25 @@ export class AuthService {
     return storedUser;
   }
 
-  private toProfile(user: AuthenticatedUser): UserResponse {
+  private extractPhotoUrl(value: unknown): string {
+    if (
+      typeof value === 'object' &&
+      value !== null &&
+      'photoUrl' in value &&
+      typeof value.photoUrl === 'string'
+    ) {
+      return value.photoUrl.trim();
+    }
+    return '';
+  }
+
+  private toProfile(user: AuthenticatedUser, avatarUrl = ''): UserResponse {
     return {
       ...DEFAULT_USER,
       id: user.userId,
       name: user.name,
       email: user.email,
+      avatarUrl: avatarUrl.trim(),
     };
   }
 

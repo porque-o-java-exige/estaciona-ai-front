@@ -58,6 +58,17 @@
     object-fit: cover;
   }
 
+  .account-avatar-fallback {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background-color: $surface-brand-primary;
+    color: $text-on-brand;
+    font: $fw-bold 22px/1 $font-heading;
+    text-transform: uppercase;
+    user-select: none;
+  }
+
   h2 {
     margin: 0 0 4px;
     font: $fw-bold 18px $font-heading;

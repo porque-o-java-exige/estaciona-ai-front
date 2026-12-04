@@ -59,8 +59,18 @@ describe('GarageDetailsPage', () => {
     expect(
       fixture.nativeElement
         .querySelector('.garage-details-owner-avatar')
-        ?.getAttribute('src')
-    ).toBe(component.garage().ownerAvatarUrl);
+        ?.textContent?.trim(),
+    ).toBe(component.garage().ownerInitials);
+  });
+
+  it('links the back button to /home instead of /list', () => {
+    const backLink = fixture.nativeElement.querySelector(
+      '.garage-details-back-link',
+    ) as HTMLAnchorElement | null;
+
+    expect(backLink).toBeTruthy();
+    expect(backLink?.getAttribute('href')).toBe('/home');
+    expect(backLink?.getAttribute('aria-label')).toBe('Voltar para o início');
   });
 
   it('should scroll to the top when opening garage details', () => {

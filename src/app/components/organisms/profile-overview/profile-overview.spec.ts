@@ -12,7 +12,7 @@ describe('ProfileOverview', () => {
     name: 'Pessoa Teste',
     email: 'pessoa@example.com',
     phone: '11999999999',
-    avatarUrl: 'assets/images/png/kookie-piska-avatar.png',
+    avatarUrl: '',
     balance: 50,
     rating: 4.8,
     totalReviews: 24,
@@ -35,10 +35,14 @@ describe('ProfileOverview', () => {
     fixture.detectChanges();
   });
 
-  it('should render profile details and format the wallet balance', () => {
+  it('should render profile details, initials fallback when avatarUrl is empty, and format the wallet balance', () => {
     expect(component).toBeTruthy();
     expect(fixture.nativeElement.textContent).toContain('Pessoa Teste');
     expect(fixture.nativeElement.textContent).toContain('R$50,00');
     expect(fixture.nativeElement.textContent).toContain('2');
+    expect(fixture.nativeElement.querySelector('.identity-avatar .avatar-image')).toBeNull();
+    expect(
+      fixture.nativeElement.querySelector('.identity-avatar .avatar-fallback')?.textContent?.trim(),
+    ).toBe('PT');
   });
 });

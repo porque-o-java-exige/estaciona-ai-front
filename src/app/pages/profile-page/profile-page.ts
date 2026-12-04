@@ -15,6 +15,7 @@ import {
   Validators,
 } from '@angular/forms';
 import { RouterLink } from '@angular/router';
+import { Avatar } from '../../components/atoms/avatar/avatar';
 import { Footer } from '../../components/organisms/footer/footer';
 import { ProfileOverview } from '../../components/organisms/profile-overview/profile-overview';
 import { ProfileTabsContent } from '../../components/organisms/profile-tabs-content/profile-tabs-content';
@@ -31,6 +32,7 @@ import { VehicleService } from '../../services/vehicle.service';
     FormsModule,
     ReactiveFormsModule,
     RouterLink,
+    Avatar,
     Footer,
     ProfileOverview,
     ProfileTabsContent,
@@ -87,7 +89,7 @@ export class ProfilePage {
       phone: user.phone,
       password: '',
     });
-    this.editAvatarUrl.set(user.avatarUrl);
+    this.editAvatarUrl.set(user.avatarUrl || null);
 
     const dialog = this.editDialogRef()?.nativeElement;
     if (dialog && !dialog.open) {

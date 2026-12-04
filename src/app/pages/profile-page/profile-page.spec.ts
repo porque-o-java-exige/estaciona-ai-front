@@ -36,10 +36,19 @@ describe('ProfilePage', () => {
     window.localStorage.clear();
   });
 
-  it('should create and render user profile data', () => {
+  it('should create and render user profile data without a broken avatar img when avatarUrl is empty', () => {
     expect(component).toBeTruthy();
-    expect(component.authService.currentUser().name).toBe('Lucas Ferreira');
+    expect(component.authService.currentUser().name).toBe('Google Demo User');
+    expect(component.authService.currentUser().avatarUrl).toBe('');
     expect(fixture.nativeElement.querySelector('app-footer')).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('.identity-avatar .avatar-image')).toBeNull();
+    expect(
+      fixture.nativeElement.querySelector('.identity-avatar .avatar-fallback')?.textContent?.trim(),
+    ).toBe('GU');
+    expect(fixture.nativeElement.querySelector('.edit-avatar-preview .avatar-image')).toBeNull();
+    expect(
+      fixture.nativeElement.querySelector('.edit-avatar-preview .avatar-fallback')?.textContent?.trim(),
+    ).toBe('GU');
   });
 
   it('should update the profile photo after selecting an image in a mock session', async () => {

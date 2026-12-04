@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
 import { filter } from 'rxjs';
 import { BottomNav } from './components/organisms/bottom-nav/bottom-nav';
@@ -8,6 +8,7 @@ import { Sidebar } from './components/organisms/sidebar/sidebar';
 import { AuthService } from './services/auth.service';
 import { ChatService } from './services/chat.service';
 import { FeedbackService } from './services/feedback.service';
+import { UserService } from './services/user-service';
 
 @Component({
   selector: 'app-root',
@@ -22,6 +23,7 @@ import { FeedbackService } from './services/feedback.service';
 export class App {
   private readonly router = inject(Router);
   private readonly chatService = inject(ChatService);
+  private readonly userService = inject(UserService);
   readonly authService = inject(AuthService);
   readonly feedbackService = inject(FeedbackService);
 
@@ -51,6 +53,20 @@ export class App {
   );
 
   constructor() {
+    effect(() => {
+      const authMode = this.authService.authMode();
+      const authUser = this.authService.authenticatedUser();
+      this.authService.sessionVersion();
+
+      untracked(() => {
+        if (authMode === 'api' && authUser?.userId) {
+          this.userService.loadCurrentUserProfile();
+        } else {
+          this.userService.resetProfileState();
+        }
+      });
+    });
+
     this.router.events
       .pipe(filter((event): event is NavigationEnd => event instanceof NavigationEnd))
       .subscribe((event) => {

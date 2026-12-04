@@ -7,6 +7,7 @@ import { GarageMap } from '../../components/organisms/garage-map/garage-map';
 import { Footer } from '../../components/organisms/footer/footer';
 import { AuthService } from '../../services/auth.service';
 import { GarageService } from '../../services/garage.service';
+import { UserService } from '../../services/user-service';
 import { GarageItem } from '../../interfaces/garage.interface';
 
 @Component({
@@ -19,6 +20,7 @@ import { GarageItem } from '../../interfaces/garage.interface';
 export class HomePage implements OnInit {
   private readonly authService = inject(AuthService);
   private readonly garageService = inject(GarageService);
+  private readonly userService = inject(UserService);
 
   user = this.authService.currentUser;
   searchQuery = this.garageService.searchQuery;
@@ -47,6 +49,7 @@ export class HomePage implements OnInit {
   };
 
   ngOnInit(): void {
+    this.userService.loadCurrentUserProfile();
     this.garageService.loadNearbyGarages();
   }
 }

@@ -32,39 +32,91 @@ export class UserService {
   readonly driverRating = signal<DriverRatingSummary | null>(null);
 
   private loadedUserId: string | null = null;
+  private loadedSessionVersion: number | null = null;
+  private loadingUserId: string | null = null;
+  private loadingSessionVersion: number | null = null;
+  private activeRequestId = 0;
+
+  resetProfileState = (): void => {
+    this.activeRequestId += 1;
+    this.loadedUserId = null;
+    this.loadedSessionVersion = null;
+    this.loadingUserId = null;
+    this.loadingSessionVersion = null;
+    this.loading.set(false);
+    this.driverRating.set(null);
+    this.errorMessage.set(null);
+  };
 
   loadCurrentUserProfile = (force = false): void => {
     const authUser = this.authService.authenticatedUser();
-    if (this.authService.isMockSession() || !authUser?.userId) {
-      return;
-    }
-    if (!force && (this.loading() || this.loadedUserId === authUser.userId)) {
+    if (
+      this.authService.authMode() !== 'api' ||
+      !this.authService.hasValidSession() ||
+      !authUser?.userId
+    ) {
       return;
     }
 
+    const sessionVersion = this.authService.sessionVersion();
+    const isAlreadyLoading =
+      this.loading() &&
+      this.loadingUserId === authUser.userId &&
+      this.loadingSessionVersion === sessionVersion;
+    const isAlreadyLoaded =
+      this.loadedUserId === authUser.userId &&
+      this.loadedSessionVersion === sessionVersion;
+
+    if (!force && (isAlreadyLoading || isAlreadyLoaded)) {
+      return;
+    }
+
+    const requestId = ++this.activeRequestId;
+    const targetUserId = authUser.userId;
+    this.loadingUserId = targetUserId;
+    this.loadingSessionVersion = sessionVersion;
     this.loading.set(true);
     this.errorMessage.set(null);
 
     forkJoin({
-      profile: this.getUserById(authUser.userId),
-      rating: this.getDriverRating(authUser.userId).pipe(catchError(() => of(null))),
+      profile: this.getUserById(targetUserId),
+      rating: this.getDriverRating(targetUserId).pipe(catchError(() => of(null))),
     })
-      .pipe(finalize(() => this.loading.set(false)))
+      .pipe(
+        finalize(() => {
+          if (this.activeRequestId === requestId) {
+            this.loading.set(false);
+            this.loadingUserId = null;
+            this.loadingSessionVersion = null;
+          }
+        }),
+      )
       .subscribe({
         next: ({ profile, rating }) => {
-          this.loadedUserId = authUser.userId;
+          if (
+            this.activeRequestId !== requestId ||
+            this.authService.authMode() !== 'api' ||
+            this.authService.authenticatedUser()?.userId !== targetUserId ||
+            this.authService.sessionVersion() !== sessionVersion
+          ) {
+            return;
+          }
+          this.loadedUserId = targetUserId;
+          this.loadedSessionVersion = sessionVersion;
           this.driverRating.set(rating);
           this.authService.syncProfileFromApi({
             name: profile.name,
             email: profile.email,
             phone: profile.phoneNumber ?? '',
-            avatarUrl: profile.photoUrl ?? undefined,
+            avatarUrl: profile.photoUrl ?? '',
             rating: rating?.averageRating,
             totalReviews: rating?.totalReviews,
           });
         },
         error: (error: unknown) => {
-          this.errorMessage.set(this.getErrorMessage(error));
+          if (this.activeRequestId === requestId) {
+            this.errorMessage.set(this.getErrorMessage(error));
+          }
         },
       });
   };
@@ -135,11 +187,15 @@ export class UserService {
       ),
       tap((latestProfile) => {
         this.loadedUserId = userId;
+        this.loadedSessionVersion = this.authService.sessionVersion();
+        const resolvedAvatarUrl =
+          latestProfile.photoUrl ??
+          (options?.photoFile ? (options.previewAvatarUrl ?? '') : '');
         this.authService.syncProfileFromApi({
           name: latestProfile.name,
           email: latestProfile.email,
           phone: latestProfile.phoneNumber ?? payload.phoneNumber,
-          avatarUrl: latestProfile.photoUrl ?? options?.previewAvatarUrl ?? undefined,
+          avatarUrl: resolvedAvatarUrl,
         });
       }),
       catchError((error: unknown) => {
